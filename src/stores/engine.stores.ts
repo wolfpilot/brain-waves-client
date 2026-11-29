@@ -46,6 +46,9 @@ export const useEngineStore = defineStore("engine", () => {
     addQuadTreeNode(id: string, node: CanvasNode) {
       state.quadtree.add(id, node)
     },
+    updateQuadTreeNode(id: string, node: CanvasNode) {
+      state.quadtree.update(id, node)
+    },
   }
 
   return {

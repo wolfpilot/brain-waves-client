@@ -18,6 +18,7 @@ export interface QuadTree {
   contains: (node: CanvasNode) => boolean | undefined
   query: (area: Bounds, found?: string[]) => string[]
   remove: (id: string) => void
+  update: (id: string, node: CanvasNode) => void
 }
 
 class QuadTreeImpl implements QuadTree {
@@ -93,6 +94,14 @@ class QuadTreeImpl implements QuadTree {
 
     quad.nodes.splice(quad.nodes.indexOf(id), 1)
     this.#locations.delete(id)
+  }
+
+  /**
+   * Reinsert a node after it has been moved or resized
+   */
+  public update = (id: string, node: CanvasNode) => {
+    this.remove(id)
+    this.add(id, node)
   }
 
   #store = (id: string) => {
