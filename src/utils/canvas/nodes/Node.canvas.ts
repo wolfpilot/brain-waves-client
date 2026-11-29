@@ -48,7 +48,7 @@ class CanvasNodeImpl implements CanvasNode {
   zIndex: number | null
 
   constructor({ type }: Props) {
-    this.mode = "preview"
+    this.mode = "new"
     this.type = type
     this.primitive = generatePrimitive(type)
     this.isHovered = false
@@ -66,7 +66,7 @@ class CanvasNodeImpl implements CanvasNode {
   }
 
   public draw = () => {
-    if (this.mode === "preview") {
+    if (this.mode === "new") {
       this.primitive.updatePosition()
     }
 

@@ -15,24 +15,24 @@ const useEngine = () => {
 
   // Helpers
   const _handleAddNode = (type: PrimitiveType): CanvasNode | void => {
-    const newId = uuidv4()
+    const generatedId = uuidv4()
     const node = new CanvasNode({
       type,
     })
 
     node.init()
-    engineStore.addNode(newId, node)
-    engineStore.setActiveNodeId(newId)
+    engineStore.addNode(generatedId, node)
+    engineStore.setNewNodeId(generatedId)
 
     return node
   }
 
   // API
-  const clearActiveNode = () => {
-    if (!engineStore.activeNodeId) return
+  const clearNewNode = () => {
+    if (!engineStore.newNodeId) return
 
-    engineStore.removeNode(engineStore.activeNodeId)
-    engineStore.setActiveNodeId(null)
+    engineStore.removeNode(engineStore.newNodeId)
+    engineStore.setNewNodeId(null)
   }
 
   const clearSelectedNode = () => {
@@ -44,7 +44,7 @@ const useEngine = () => {
   const addCircle = (): CanvasNode | void => _handleAddNode("circle")
 
   return {
-    clearActiveNode,
+    clearNewNode,
     clearSelectedNode,
     addRectangle,
     addCircle,

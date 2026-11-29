@@ -18,5 +18,5 @@ export interface PrimitiveBase {
 }
 
 export type Primitives = RectanglePrimitive | CirclePrimitive
-export type PrimitiveMode = "preview" | "done" | "hover"
+export type PrimitiveMode = "new" | "done" | "hover"
 export type PrimitiveType = "rectangle" | "circle"

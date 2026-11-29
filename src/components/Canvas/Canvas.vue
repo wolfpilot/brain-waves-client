@@ -35,7 +35,7 @@ const classNames = {
     switch (true) {
       case ioStore.activeMouseButtons.get("middle"):
         return CLASSNAMES.cursor.IS_GRABBING
-      case !!engineStore.activeNodeId:
+      case !!engineStore.newNodeId:
         return CLASSNAMES.cursor.IS_POINTER
       case !!engineStore.hoveredNodeId:
         return CLASSNAMES.cursor.IS_DEFAULT

@@ -140,7 +140,7 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
   }
 
   #setup = () => {
-    this.#updateStyles("preview")
+    this.#updateStyles("new")
     this.updateScale()
   }
 
@@ -148,7 +148,7 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     if (!this.#canvasStore.cssVars) return
 
     switch (mode) {
-      case "preview": {
+      case "new": {
         const cssFillColor = "transparent"
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4-60")
         const cssBorderRadius = this.#canvasStore.cssVars.get("--border-radius-default")

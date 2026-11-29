@@ -51,7 +51,7 @@ class EngineImpl implements Engine {
   }
 
   #bindListeners = () => {
-    const { activeNodeId, hoveredNodeId, selectedNodeId } = storeToRefs(this.#engineStore)
+    const { newNodeId, hoveredNodeId, selectedNodeId } = storeToRefs(this.#engineStore)
     const { mousePosOffset } = storeToRefs(this.#ioStore)
     const { canvasSize, viewportOffset, zoomLevel } = storeToRefs(this.#canvasStore)
 
@@ -61,7 +61,7 @@ class EngineImpl implements Engine {
 
     watch(hoveredNodeId, this.#handleOnHoveredNodeIdChange)
     watch(selectedNodeId, this.#handleOnSelectedNodeIdChange)
-    watch(activeNodeId, this.#handleOnActiveNodeIdChange)
+    watch(newNodeId, this.#handleOnNewNodeIdChange)
     watch(mousePosOffset, this.#handleOnMousePosOffsetChange)
     watch(canvasSize, this.#handleOnCanvasSizeChange)
     watch(viewportOffset, this.#handleOnViewportOffsetChange)
@@ -118,13 +118,13 @@ class EngineImpl implements Engine {
       this.#updateHoveredNode(pos)
     }
 
-    if (this.#engineStore.activeNodeId) {
-      const activeNode = this.#engineStore.nodes.get(this.#engineStore.activeNodeId)
+    if (this.#engineStore.newNodeId) {
+      const newNode = this.#engineStore.nodes.get(this.#engineStore.newNodeId)
 
-      if (!activeNode) return
+      if (!newNode) return
 
-      switch (activeNode.mode) {
-        case "preview":
+      switch (newNode.mode) {
+        case "new":
           this.#render()
           break
         case "done":
@@ -132,7 +132,7 @@ class EngineImpl implements Engine {
         case "hover":
           break
         default:
-          assertExhaustiveGuard(activeNode.mode)
+          assertExhaustiveGuard(newNode.mode)
           break
       }
     }
@@ -170,7 +170,7 @@ class EngineImpl implements Engine {
     this.#render()
   }
 
-  #handleOnActiveNodeIdChange = () => {
+  #handleOnNewNodeIdChange = () => {
     this.#render()
   }
 
@@ -254,18 +254,18 @@ class EngineImpl implements Engine {
   }
 
   #placeNode = () => {
-    if (!this.#engineStore.activeNodeId) return
+    if (!this.#engineStore.newNodeId) return
 
-    const activeNode = this.#engineStore.nodes.get(this.#engineStore.activeNodeId)
+    const newNode = this.#engineStore.nodes.get(this.#engineStore.newNodeId)
 
-    if (!activeNode) return
+    if (!newNode) return
 
-    activeNode.updateMode("done")
-    activeNode.updateZIndex(this.#engineStore.claimZIndex())
+    newNode.updateMode("done")
+    newNode.updateZIndex(this.#engineStore.claimZIndex())
 
-    this.#engineStore.addQuadTreeNode(this.#engineStore.activeNodeId, activeNode as CanvasNode)
-    this.#engineStore.setHoveredNodeId(this.#engineStore.activeNodeId)
-    this.#engineStore.setActiveNodeId(null)
+    this.#engineStore.addQuadTreeNode(this.#engineStore.newNodeId, newNode as CanvasNode)
+    this.#engineStore.setHoveredNodeId(this.#engineStore.newNodeId)
+    this.#engineStore.setNewNodeId(null)
     this.#canvasStore.resetActiveTool()
   }
 

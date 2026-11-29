@@ -15,7 +15,7 @@ export interface Props {
 export const useEngineStore = defineStore("engine", () => {
   const state = reactive({
     nodes: new Map<string, CanvasNode>(),
-    activeNodeId: <string | null>null,
+    newNodeId: <string | null>null,
     hoveredNodeId: <string | null>null,
     selectedNodeId: <string | null>null,
     nextZIndex: 0,
@@ -41,8 +41,8 @@ export const useEngineStore = defineStore("engine", () => {
     setSelectedNodeId(val: string | null) {
       state.selectedNodeId = val
     },
-    setActiveNodeId(val: string | null) {
-      state.activeNodeId = val
+    setNewNodeId(val: string | null) {
+      state.newNodeId = val
     },
     claimZIndex() {
       return state.nextZIndex++

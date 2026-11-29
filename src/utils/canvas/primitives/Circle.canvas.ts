@@ -119,7 +119,7 @@ class CirclePrimitiveImpl implements CirclePrimitive {
   }
 
   #setup = () => {
-    this.#updateStyles("preview")
+    this.#updateStyles("new")
     this.updateScale()
   }
 
@@ -127,7 +127,7 @@ class CirclePrimitiveImpl implements CirclePrimitive {
     if (!this.#canvasStore.cssVars) return
 
     switch (mode) {
-      case "preview": {
+      case "new": {
         const cssFillColor = "transparent"
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4-60")
 
