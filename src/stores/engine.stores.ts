@@ -1,8 +1,12 @@
-import { ref, reactive, readonly, toRefs } from "vue"
+import { reactive, readonly, toRefs } from "vue"
 import { defineStore } from "pinia"
+
+// Configs
+import { config as canvasConfig } from "@configs/canvas.config"
 
 // Utils
 import { CanvasNode } from "@utils/canvas/nodes"
+import { QuadTree } from "@utils/canvas/layout"
 
 export interface Props {
   ctx: CanvasRenderingContext2D
@@ -11,8 +15,15 @@ export interface Props {
 export const useEngineStore = defineStore("engine", () => {
   const state = reactive({
     nodes: new Map<string, CanvasNode>(),
-    activeNodeId: ref<string | null>(null),
-    hoveredNodeId: ref<string | null>(null),
+    activeNodeId: <string | null>null,
+    hoveredNodeId: <string | null>null,
+    nextZIndex: 0,
+    quadtree: new QuadTree({
+      x: 0,
+      y: 0,
+      width: canvasConfig.grid.width,
+      height: canvasConfig.grid.height,
+    }),
   })
 
   const actions = {
@@ -21,12 +32,22 @@ export const useEngineStore = defineStore("engine", () => {
     },
     removeNode(id: string) {
       state.nodes.delete(id)
+      state.quadtree.remove(id)
     },
     setHoveredNodeId(val: string | null) {
       state.hoveredNodeId = val
     },
     setActiveNodeId(val: string | null) {
       state.activeNodeId = val
+    },
+    claimZIndex() {
+      return state.nextZIndex++
+    },
+    addQuadTreeNode(id: string, node: CanvasNode) {
+      state.quadtree.add(id, node)
+    },
+    updateQuadTreeNode(id: string, node: CanvasNode) {
+      state.quadtree.update(id, node)
     },
   }
 
