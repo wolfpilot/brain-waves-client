@@ -7,7 +7,7 @@ import { isShapeWithinBoundaries } from "@utils/helpers/canvas.helpers"
 import { doBoundsOverlap } from "@utils/helpers/geometry.helpers"
 
 // Setup
-const MAX_NODES_PER_QUADRANT = 10
+const MAX_NODES_PER_QUADRANT = 5
 
 export interface QuadTree {
   bounds: Bounds

@@ -69,7 +69,8 @@
   );
 
   /* Patterns */
-  --p-cross: radial-gradient(circle, transparent 15%, var(--c-page-background) 16%) 0% 0%,
+  --p-cross:
+    radial-gradient(circle, transparent 15%, var(--c-page-background) 16%) 0% 0%,
     linear-gradient(
         0deg,
         transparent 48%,
