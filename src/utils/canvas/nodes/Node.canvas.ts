@@ -14,11 +14,13 @@ export interface CanvasNode {
   type: PrimitiveType
   primitive: Primitives
   isHovered: boolean
+  zIndex: number | null
   init: () => void
   scale: () => void
   draw: () => void
   updateMode: (mode: PrimitiveMode) => void
   updateIsHovered: (val: boolean) => void
+  updateZIndex: (val: number) => void
 }
 
 const generatePrimitive = (type: PrimitiveType): Primitives => {
@@ -40,12 +42,14 @@ class CanvasNodeImpl implements CanvasNode {
   type: PrimitiveType
   primitive: Primitives
   isHovered: boolean
+  zIndex: number | null
 
   constructor({ type }: Props) {
     this.mode = "preview"
     this.type = type
     this.primitive = generatePrimitive(type)
     this.isHovered = false
+    this.zIndex = null
   }
 
   public init() {
@@ -79,6 +83,10 @@ class CanvasNodeImpl implements CanvasNode {
     }
 
     this.isHovered = val
+  }
+
+  public updateZIndex = (val: number) => {
+    this.zIndex = val
   }
 
   #setup = () => {

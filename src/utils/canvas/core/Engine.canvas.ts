@@ -96,22 +96,26 @@ class EngineImpl implements Engine {
     if (this.#canvasStore.activeTool === "Select") {
       if (!this.#engineStore.nodes.size) return
 
-      /**
-       * As multiple shapes may overlap each other, keep track of all being hovered.
-       *
-       * This will be useful later on when determining which one is the topmost
-       * layer in the stack.
-       */
-      const hoveredIds = []
+      // Only check the nodes stored in the quadrants under the mouse
+      const candidateIds = this.#engineStore.quadtree.query({ ...pos, width: 0, height: 0 })
 
-      for (const [key, value] of this.#engineStore.nodes) {
-        if (isInsideShape(pos, value.primitive)) {
-          hoveredIds.push(key)
+      /**
+       * As multiple shapes may overlap each other, keep the one being hovered
+       * which is topmost in the stack.
+       */
+      let hoveredNodeId: string | null = null
+      let hoveredZIndex = -1
+
+      for (const id of candidateIds) {
+        const node = this.#engineStore.nodes.get(id)
+
+        if (!node || node.zIndex === null || node.zIndex < hoveredZIndex) continue
+
+        if (isInsideShape(pos, node.primitive)) {
+          hoveredNodeId = id
+          hoveredZIndex = node.zIndex
         }
       }
-
-      // Find the latest created ID which is also topmost in the stack
-      const hoveredNodeId = hoveredIds[hoveredIds.length - 1]
 
       this.#engineStore.setHoveredNodeId(hoveredNodeId)
     }
@@ -195,6 +199,7 @@ class EngineImpl implements Engine {
     if (!activeNode) return
 
     activeNode.updateMode("done")
+    activeNode.updateZIndex(this.#engineStore.claimZIndex())
 
     this.#engineStore.addQuadTreeNode(this.#engineStore.activeNodeId, activeNode as CanvasNode)
     this.#engineStore.setHoveredNodeId(this.#engineStore.activeNodeId)
