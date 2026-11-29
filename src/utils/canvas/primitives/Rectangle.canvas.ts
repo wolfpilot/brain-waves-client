@@ -30,6 +30,8 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
   fillColor: string | null
   borderColor: string | null
   borderRadius: number | null
+  selectedBorderColor: string | null
+  isSelected: boolean
   scaledPos: Coords | null
   scaledWidth: number | null
   scaledHeight: number | null
@@ -44,6 +46,8 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     this.fillColor = null
     this.borderColor = null
     this.borderRadius = null
+    this.selectedBorderColor = null
+    this.isSelected = false
     this.scaledPos = null
     this.scaledWidth = null
     this.scaledHeight = null
@@ -57,11 +61,15 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
   }
 
   public place = () => {
-    this.#updateStyles("done")
+    this.#updateStyles("placed")
   }
 
   public hover = (val: boolean) => {
-    this.#updateStyles(val ? "hover" : "done")
+    this.#updateStyles(val ? "hover" : "placed")
+  }
+
+  public select = (val: boolean) => {
+    this.isSelected = val
   }
 
   public draw = () => {
@@ -76,7 +84,9 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     }
 
     this.#canvasStore.ctx.fillStyle = this.fillColor
-    this.#canvasStore.ctx.strokeStyle = this.borderColor
+    this.#canvasStore.ctx.strokeStyle =
+      this.isSelected && this.selectedBorderColor ? this.selectedBorderColor : this.borderColor
+    this.#canvasStore.ctx.setLineDash(this.isSelected ? config.nodes.selected.borderDash : [])
     this.#canvasStore.ctx.beginPath()
     this.#canvasStore.ctx.roundRect(
       this.pos.x - this.width / 2,
@@ -130,7 +140,7 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
   }
 
   #setup = () => {
-    this.#updateStyles("preview")
+    this.#updateStyles("new")
     this.updateScale()
   }
 
@@ -138,7 +148,7 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     if (!this.#canvasStore.cssVars) return
 
     switch (mode) {
-      case "preview": {
+      case "new": {
         const cssFillColor = "transparent"
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4-60")
         const cssBorderRadius = this.#canvasStore.cssVars.get("--border-radius-default")
@@ -151,14 +161,16 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
 
         break
       }
-      case "done": {
+      case "placed": {
         const cssFillColor = this.#canvasStore.cssVars.get("--c-node-fill")
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4")
+        const cssSelectedBorderColor = this.#canvasStore.cssVars.get("--c-node-selected-border")
 
-        if (!cssFillColor || !cssBorderColor) return
+        if (!cssFillColor || !cssBorderColor || !cssSelectedBorderColor) return
 
         this.fillColor = cssFillColor as string
         this.borderColor = cssBorderColor as string
+        this.selectedBorderColor = cssSelectedBorderColor as string
 
         break
       }

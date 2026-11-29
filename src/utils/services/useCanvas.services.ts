@@ -48,20 +48,22 @@ const useCanvas = () => {
 
   // API
   const doSelect = () => {
-    engineService.clearActiveNode()
+    engineService.clearNewNode()
 
     canvasStore.setActiveTool(TOOLBAR_TOOLS.select)
   }
 
   const doRectangle = () => {
-    engineService.clearActiveNode()
+    engineService.clearNewNode()
+    engineService.clearSelectedNode()
     engineService.addRectangle()
 
     canvasStore.setActiveTool(TOOLBAR_TOOLS.rectangle)
   }
 
   const doCircle = () => {
-    engineService.clearActiveNode()
+    engineService.clearNewNode()
+    engineService.clearSelectedNode()
     engineService.addCircle()
 
     canvasStore.setActiveTool(TOOLBAR_TOOLS.circle)

@@ -172,7 +172,7 @@ class DebuggerImpl implements Debugger {
     const ctx = this.#canvasStore.ctx
 
     const drawSubdivision = (tree: QuadTree) => {
-      ctx.fillStyle = cssQuadtreeColor as string
+      ctx.fillStyle = tree.quadrants.length ? (cssQuadtreeColor as string) : "transparent"
       ctx.strokeStyle = cssQuadtreeBorderColor as string
 
       const { x, y, width, height } = tree.bounds

@@ -19,5 +19,8 @@ export const config = {
     circle: {
       radius: 125,
     },
+    selected: {
+      borderDash: [8, 6],
+    },
   },
 }

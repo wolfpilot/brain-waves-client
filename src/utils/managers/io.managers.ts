@@ -6,6 +6,9 @@ import { useIoStore, type IoStore } from "@stores/io.stores"
 // Constants
 import { MouseKeyToValue, type MouseBtnKeys } from "@constants/keys.constants"
 
+// Utils
+import { isEditableElement } from "@utils/helpers/dom.helpers"
+
 export interface IoManager {
   init: () => void
 }
@@ -34,6 +37,9 @@ class IoManagerImpl implements IoManager {
     useEventListener(window, "mouseup", this.#handleMouseUp)
     useEventListener(window, "mousemove", this.#handleMouseMove)
     useEventListener(window, "resize", this.#handleResize)
+    useEventListener(window, "keydown", this.#handleKeyDown)
+    useEventListener(window, "keyup", this.#handleKeyUp)
+    useEventListener(window, "blur", this.#handleBlur)
   }
 
   #handleWheel = (e: WheelEvent) => {
@@ -52,6 +58,24 @@ class IoManagerImpl implements IoManager {
     const activeBtn = MouseKeyToValue[e.button as MouseBtnKeys]
 
     this.#ioStore.setActiveMouseButtons(activeBtn, false)
+  }
+
+  #handleKeyDown = (e: KeyboardEvent) => {
+    // Typing in a text field (e.g. the GUI) should not trigger any canvas shortcuts
+    if (isEditableElement(e.target)) return
+
+    this.#ioStore.setActiveKeys(e.key, true)
+  }
+
+  #handleKeyUp = (e: KeyboardEvent) => {
+    this.#ioStore.setActiveKeys(e.key, false)
+  }
+
+  /**
+   * Key up events are not received while the window is not focused, so release all keys
+   */
+  #handleBlur = () => {
+    this.#ioStore.clearActiveKeys()
   }
 
   #handleMouseMove = useThrottleFn((e: MouseEvent) => {

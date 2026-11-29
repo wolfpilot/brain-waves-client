@@ -11,6 +11,9 @@ import { type CanvasStore, useCanvasStore } from "@stores/canvas.stores"
 import { type IoStore, useIoStore } from "@stores/io.stores"
 import { type GUIStore, useGUIStore } from "@stores/gui.stores"
 
+// Constants
+import { KEYS } from "@constants/keys.constants"
+
 // Utils
 import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 import { isInsideShape } from "@utils/helpers/canvas.helpers"
@@ -48,15 +51,17 @@ class EngineImpl implements Engine {
   }
 
   #bindListeners = () => {
-    const { activeNodeId, hoveredNodeId } = storeToRefs(this.#engineStore)
+    const { newNodeId, hoveredNodeId, selectedNodeId } = storeToRefs(this.#engineStore)
     const { mousePosOffset } = storeToRefs(this.#ioStore)
     const { canvasSize, viewportOffset, zoomLevel } = storeToRefs(this.#canvasStore)
 
     watch(this.#ioStore.activeMouseButtons, this.#handleOnMouseButtonsChange)
+    watch(this.#ioStore.activeKeys, this.#handleOnKeysChange)
     watch(this.#guiStore, this.#handleOnGUIChange)
 
     watch(hoveredNodeId, this.#handleOnHoveredNodeIdChange)
-    watch(activeNodeId, this.#handleOnActiveNodeIdChange)
+    watch(selectedNodeId, this.#handleOnSelectedNodeIdChange)
+    watch(newNodeId, this.#handleOnNewNodeIdChange)
     watch(mousePosOffset, this.#handleOnMousePosOffsetChange)
     watch(canvasSize, this.#handleOnCanvasSizeChange)
     watch(viewportOffset, this.#handleOnViewportOffsetChange)
@@ -75,10 +80,26 @@ class EngineImpl implements Engine {
     }
   }
 
+  #handleOnKeysChange = (state: IoStore["activeKeys"]) => {
+    switch (true) {
+      case state.get(KEYS.delete):
+      case state.get(KEYS.backspace):
+        this.#deleteSelectedNode()
+        break
+      case state.get(KEYS.escape):
+        this.#engineStore.setSelectedNodeId(null)
+        break
+      default:
+        break
+    }
+  }
+
   // Handlers
   #handleOnLeftClick = () => {
     switch (this.#canvasStore.activeTool) {
       case "Select":
+        // Select the topmost hovered node, or deselect when clicking on empty space
+        this.#engineStore.setSelectedNodeId(this.#engineStore.hoveredNodeId)
         break
       case "Rectangle":
       case "Circle":
@@ -94,47 +115,24 @@ class EngineImpl implements Engine {
     if (!pos) return
 
     if (this.#canvasStore.activeTool === "Select") {
-      if (!this.#engineStore.nodes.size) return
-
-      // Only check the nodes stored in the quadrants under the mouse
-      const candidateIds = this.#engineStore.quadtree.query({ ...pos, width: 0, height: 0 })
-
-      /**
-       * As multiple shapes may overlap each other, keep the one being hovered
-       * which is topmost in the stack.
-       */
-      let hoveredNodeId: string | null = null
-      let hoveredZIndex = -1
-
-      for (const id of candidateIds) {
-        const node = this.#engineStore.nodes.get(id)
-
-        if (!node || node.zIndex === null || node.zIndex < hoveredZIndex) continue
-
-        if (isInsideShape(pos, node.primitive)) {
-          hoveredNodeId = id
-          hoveredZIndex = node.zIndex
-        }
-      }
-
-      this.#engineStore.setHoveredNodeId(hoveredNodeId)
+      this.#updateHoveredNode(pos)
     }
 
-    if (this.#engineStore.activeNodeId) {
-      const activeNode = this.#engineStore.nodes.get(this.#engineStore.activeNodeId)
+    if (this.#engineStore.newNodeId) {
+      const newNode = this.#engineStore.nodes.get(this.#engineStore.newNodeId)
 
-      if (!activeNode) return
+      if (!newNode) return
 
-      switch (activeNode.mode) {
-        case "preview":
+      switch (newNode.mode) {
+        case "new":
           this.#render()
           break
-        case "done":
+        case "placed":
           break
         case "hover":
           break
         default:
-          assertExhaustiveGuard(activeNode.mode)
+          assertExhaustiveGuard(newNode.mode)
           break
       }
     }
@@ -157,7 +155,22 @@ class EngineImpl implements Engine {
     this.#render()
   }
 
-  #handleOnActiveNodeIdChange = () => {
+  #handleOnSelectedNodeIdChange = (
+    state: EngineStore["selectedNodeId"],
+    prevState: EngineStore["selectedNodeId"],
+  ) => {
+    if (prevState) {
+      this.#engineStore.nodes.get(prevState)?.updateIsSelected(false)
+    }
+
+    if (state) {
+      this.#engineStore.nodes.get(state)?.updateIsSelected(true)
+    }
+
+    this.#render()
+  }
+
+  #handleOnNewNodeIdChange = () => {
     this.#render()
   }
 
@@ -191,19 +204,68 @@ class EngineImpl implements Engine {
     this.#render()
   }
 
+  #updateHoveredNode = (pos: Coords) => {
+    if (!this.#engineStore.nodes.size) return
+
+    // Only check the nodes stored in the quadrants under the mouse
+    const candidateIds = this.#engineStore.quadtree.query({ ...pos, width: 0, height: 0 })
+
+    /**
+     * As multiple shapes may overlap each other, keep the one being hovered
+     * which is topmost in the stack.
+     */
+    let hoveredNodeId: string | null = null
+    let hoveredZIndex = -1
+
+    for (const id of candidateIds) {
+      const node = this.#engineStore.nodes.get(id)
+
+      if (!node || node.zIndex === null || node.zIndex < hoveredZIndex) continue
+
+      if (isInsideShape(pos, node.primitive)) {
+        hoveredNodeId = id
+        hoveredZIndex = node.zIndex
+      }
+    }
+
+    this.#engineStore.setHoveredNodeId(hoveredNodeId)
+  }
+
+  #deleteSelectedNode = () => {
+    const id = this.#engineStore.selectedNodeId
+
+    if (!id) return
+
+    this.#engineStore.setSelectedNodeId(null)
+
+    if (this.#engineStore.hoveredNodeId === id) {
+      this.#engineStore.setHoveredNodeId(null)
+    }
+
+    // Also removes the node from the QuadTree
+    this.#engineStore.removeNode(id)
+
+    // Highlight any node which was hidden underneath the deleted one
+    if (this.#ioStore.mousePosOffset) {
+      this.#updateHoveredNode(this.#ioStore.mousePosOffset)
+    }
+
+    this.#render()
+  }
+
   #placeNode = () => {
-    if (!this.#engineStore.activeNodeId) return
+    if (!this.#engineStore.newNodeId) return
 
-    const activeNode = this.#engineStore.nodes.get(this.#engineStore.activeNodeId)
+    const newNode = this.#engineStore.nodes.get(this.#engineStore.newNodeId)
 
-    if (!activeNode) return
+    if (!newNode) return
 
-    activeNode.updateMode("done")
-    activeNode.updateZIndex(this.#engineStore.claimZIndex())
+    newNode.updateMode("placed")
+    newNode.updateZIndex(this.#engineStore.claimZIndex())
 
-    this.#engineStore.addQuadTreeNode(this.#engineStore.activeNodeId, activeNode as CanvasNode)
-    this.#engineStore.setHoveredNodeId(this.#engineStore.activeNodeId)
-    this.#engineStore.setActiveNodeId(null)
+    this.#engineStore.addQuadTreeNode(this.#engineStore.newNodeId, newNode as CanvasNode)
+    this.#engineStore.setHoveredNodeId(this.#engineStore.newNodeId)
+    this.#engineStore.setNewNodeId(null)
     this.#canvasStore.resetActiveTool()
   }
 

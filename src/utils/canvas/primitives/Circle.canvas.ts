@@ -26,6 +26,8 @@ class CirclePrimitiveImpl implements CirclePrimitive {
   radius: number
   fillColor: string | null
   borderColor: string | null
+  selectedBorderColor: string | null
+  isSelected: boolean
   scaledPos: Coords | null
   scaledRadius: number | null
   #canvasStore: CanvasStore
@@ -37,6 +39,8 @@ class CirclePrimitiveImpl implements CirclePrimitive {
     this.radius = config.nodes.circle.radius
     this.fillColor = null
     this.borderColor = null
+    this.selectedBorderColor = null
+    this.isSelected = false
     this.scaledPos = null
     this.scaledRadius = null
     this.#canvasStore = useCanvasStore()
@@ -49,7 +53,9 @@ class CirclePrimitiveImpl implements CirclePrimitive {
     }
 
     this.#canvasStore.ctx.fillStyle = this.fillColor
-    this.#canvasStore.ctx.strokeStyle = this.borderColor
+    this.#canvasStore.ctx.strokeStyle =
+      this.isSelected && this.selectedBorderColor ? this.selectedBorderColor : this.borderColor
+    this.#canvasStore.ctx.setLineDash(this.isSelected ? config.nodes.selected.borderDash : [])
     this.#canvasStore.ctx.beginPath()
     this.#canvasStore.ctx.arc(this.pos.x, this.pos.y, this.radius, 0, 2 * Math.PI)
     this.#canvasStore.ctx.fill()
@@ -62,11 +68,15 @@ class CirclePrimitiveImpl implements CirclePrimitive {
   }
 
   public place = () => {
-    this.#updateStyles("done")
+    this.#updateStyles("placed")
   }
 
   public hover = (val: boolean) => {
-    this.#updateStyles(val ? "hover" : "done")
+    this.#updateStyles(val ? "hover" : "placed")
+  }
+
+  public select = (val: boolean) => {
+    this.isSelected = val
   }
 
   public updateScale = () => {
@@ -109,7 +119,7 @@ class CirclePrimitiveImpl implements CirclePrimitive {
   }
 
   #setup = () => {
-    this.#updateStyles("preview")
+    this.#updateStyles("new")
     this.updateScale()
   }
 
@@ -117,7 +127,7 @@ class CirclePrimitiveImpl implements CirclePrimitive {
     if (!this.#canvasStore.cssVars) return
 
     switch (mode) {
-      case "preview": {
+      case "new": {
         const cssFillColor = "transparent"
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4-60")
 
@@ -128,14 +138,16 @@ class CirclePrimitiveImpl implements CirclePrimitive {
 
         break
       }
-      case "done": {
+      case "placed": {
         const cssFillColor = this.#canvasStore.cssVars.get("--c-node-fill")
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4")
+        const cssSelectedBorderColor = this.#canvasStore.cssVars.get("--c-node-selected-border")
 
-        if (!cssFillColor || !cssBorderColor) return
+        if (!cssFillColor || !cssBorderColor || !cssSelectedBorderColor) return
 
         this.fillColor = cssFillColor as string
         this.borderColor = cssBorderColor as string
+        this.selectedBorderColor = cssSelectedBorderColor as string
 
         break
       }
