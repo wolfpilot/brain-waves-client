@@ -17,6 +17,7 @@ export const useEngineStore = defineStore("engine", () => {
     nodes: new Map<string, CanvasNode>(),
     activeNodeId: <string | null>null,
     hoveredNodeId: <string | null>null,
+    selectedNodeId: <string | null>null,
     nextZIndex: 0,
     quadtree: new QuadTree({
       x: 0,
@@ -36,6 +37,9 @@ export const useEngineStore = defineStore("engine", () => {
     },
     setHoveredNodeId(val: string | null) {
       state.hoveredNodeId = val
+    },
+    setSelectedNodeId(val: string | null) {
+      state.selectedNodeId = val
     },
     setActiveNodeId(val: string | null) {
       state.activeNodeId = val

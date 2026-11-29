@@ -35,12 +35,17 @@ const useEngine = () => {
     engineStore.setActiveNodeId(null)
   }
 
+  const clearSelectedNode = () => {
+    engineStore.setSelectedNodeId(null)
+  }
+
   const addRectangle = (): CanvasNode | void => _handleAddNode("rectangle")
 
   const addCircle = (): CanvasNode | void => _handleAddNode("circle")
 
   return {
     clearActiveNode,
+    clearSelectedNode,
     addRectangle,
     addCircle,
   }

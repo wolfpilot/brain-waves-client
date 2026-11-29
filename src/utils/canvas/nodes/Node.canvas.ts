@@ -14,12 +14,14 @@ export interface CanvasNode {
   type: PrimitiveType
   primitive: Primitives
   isHovered: boolean
+  isSelected: boolean
   zIndex: number | null
   init: () => void
   scale: () => void
   draw: () => void
   updateMode: (mode: PrimitiveMode) => void
   updateIsHovered: (val: boolean) => void
+  updateIsSelected: (val: boolean) => void
   updateZIndex: (val: number) => void
 }
 
@@ -42,6 +44,7 @@ class CanvasNodeImpl implements CanvasNode {
   type: PrimitiveType
   primitive: Primitives
   isHovered: boolean
+  isSelected: boolean
   zIndex: number | null
 
   constructor({ type }: Props) {
@@ -49,6 +52,7 @@ class CanvasNodeImpl implements CanvasNode {
     this.type = type
     this.primitive = generatePrimitive(type)
     this.isHovered = false
+    this.isSelected = false
     this.zIndex = null
   }
 
@@ -83,6 +87,10 @@ class CanvasNodeImpl implements CanvasNode {
     }
 
     this.isHovered = val
+  }
+
+  public updateIsSelected = (val: boolean) => {
+    this.isSelected = val
   }
 
   public updateZIndex = (val: number) => {

@@ -55,6 +55,7 @@ const useCanvas = () => {
 
   const doRectangle = () => {
     engineService.clearActiveNode()
+    engineService.clearSelectedNode()
     engineService.addRectangle()
 
     canvasStore.setActiveTool(TOOLBAR_TOOLS.rectangle)
@@ -62,6 +63,7 @@ const useCanvas = () => {
 
   const doCircle = () => {
     engineService.clearActiveNode()
+    engineService.clearSelectedNode()
     engineService.addCircle()
 
     canvasStore.setActiveTool(TOOLBAR_TOOLS.circle)

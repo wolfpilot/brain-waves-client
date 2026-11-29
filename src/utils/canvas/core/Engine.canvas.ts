@@ -48,7 +48,7 @@ class EngineImpl implements Engine {
   }
 
   #bindListeners = () => {
-    const { activeNodeId, hoveredNodeId } = storeToRefs(this.#engineStore)
+    const { activeNodeId, hoveredNodeId, selectedNodeId } = storeToRefs(this.#engineStore)
     const { mousePosOffset } = storeToRefs(this.#ioStore)
     const { canvasSize, viewportOffset, zoomLevel } = storeToRefs(this.#canvasStore)
 
@@ -56,6 +56,7 @@ class EngineImpl implements Engine {
     watch(this.#guiStore, this.#handleOnGUIChange)
 
     watch(hoveredNodeId, this.#handleOnHoveredNodeIdChange)
+    watch(selectedNodeId, this.#handleOnSelectedNodeIdChange)
     watch(activeNodeId, this.#handleOnActiveNodeIdChange)
     watch(mousePosOffset, this.#handleOnMousePosOffsetChange)
     watch(canvasSize, this.#handleOnCanvasSizeChange)
@@ -79,6 +80,8 @@ class EngineImpl implements Engine {
   #handleOnLeftClick = () => {
     switch (this.#canvasStore.activeTool) {
       case "Select":
+        // Select the topmost hovered node, or deselect when clicking on empty space
+        this.#engineStore.setSelectedNodeId(this.#engineStore.hoveredNodeId)
         break
       case "Rectangle":
       case "Circle":
@@ -152,6 +155,21 @@ class EngineImpl implements Engine {
     // Set currently hovered ID to true
     if (state) {
       this.#engineStore.nodes.get(state)?.updateIsHovered(true)
+    }
+
+    this.#render()
+  }
+
+  #handleOnSelectedNodeIdChange = (
+    state: EngineStore["selectedNodeId"],
+    prevState: EngineStore["selectedNodeId"],
+  ) => {
+    if (prevState) {
+      this.#engineStore.nodes.get(prevState)?.updateIsSelected(false)
+    }
+
+    if (state) {
+      this.#engineStore.nodes.get(state)?.updateIsSelected(true)
     }
 
     this.#render()
