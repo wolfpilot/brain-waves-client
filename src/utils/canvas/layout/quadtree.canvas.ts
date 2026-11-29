@@ -24,20 +24,26 @@ export interface QuadTree {
 class QuadTreeImpl implements QuadTree {
   bounds: Bounds
   nodes: string[]
-  quadrants: QuadTree[]
+  quadrants: QuadTreeImpl[]
   isSubdivided: boolean
   #locations: Map<string, QuadTreeImpl>
+  #parent: QuadTreeImpl | null
 
   /**
    * The location index is shared by the whole tree, mapping each node ID to the
    * QuadTree holding it, so nodes can be found again even after they have moved
    */
-  constructor(bounds: Bounds, locations = new Map<string, QuadTreeImpl>()) {
+  constructor(
+    bounds: Bounds,
+    locations = new Map<string, QuadTreeImpl>(),
+    parent: QuadTreeImpl | null = null,
+  ) {
     this.bounds = bounds
     this.nodes = []
     this.quadrants = []
     this.isSubdivided = false
     this.#locations = locations
+    this.#parent = parent
   }
 
   public add = (id: string, node: CanvasNode) => {
@@ -94,6 +100,8 @@ class QuadTreeImpl implements QuadTree {
 
     quad.nodes.splice(quad.nodes.indexOf(id), 1)
     this.#locations.delete(id)
+
+    quad.#merge()
   }
 
   /**
@@ -107,6 +115,34 @@ class QuadTreeImpl implements QuadTree {
   #store = (id: string) => {
     this.nodes.push(id)
     this.#locations.set(id, this)
+  }
+
+  /**
+   * Count the nodes in this QuadTree and all of its subquadrants
+   */
+  #count = (): number => {
+    return this.nodes.length + this.quadrants.reduce((sum, quad) => sum + quad.#count(), 0)
+  }
+
+  /**
+   * Walk up the tree, merging back any subquadrants whose nodes now fit in their parent
+   */
+  #merge = () => {
+    if (this.isSubdivided && this.#count() <= MAX_NODES_PER_QUADRANT) {
+      // Querying a quadrant by its own bounds returns every node within it
+      const ids = this.quadrants.flatMap((quad) => quad.query(quad.bounds))
+
+      this.quadrants = []
+      this.isSubdivided = false
+
+      for (const id of ids) {
+        this.#store(id)
+      }
+    }
+
+    if (this.#parent) {
+      this.#parent.#merge()
+    }
   }
 
   /**
@@ -151,10 +187,10 @@ class QuadTreeImpl implements QuadTree {
     }
 
     this.quadrants.push(
-      new QuadTreeImpl(nw, this.#locations),
-      new QuadTreeImpl(ne, this.#locations),
-      new QuadTreeImpl(sw, this.#locations),
-      new QuadTreeImpl(se, this.#locations),
+      new QuadTreeImpl(nw, this.#locations, this),
+      new QuadTreeImpl(ne, this.#locations, this),
+      new QuadTreeImpl(sw, this.#locations, this),
+      new QuadTreeImpl(se, this.#locations, this),
     )
 
     this.isSubdivided = true
