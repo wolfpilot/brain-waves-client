@@ -127,7 +127,7 @@ class EngineImpl implements Engine {
         case "new":
           this.#render()
           break
-        case "done":
+        case "placed":
           break
         case "hover":
           break
@@ -260,7 +260,7 @@ class EngineImpl implements Engine {
 
     if (!newNode) return
 
-    newNode.updateMode("done")
+    newNode.updateMode("placed")
     newNode.updateZIndex(this.#engineStore.claimZIndex())
 
     this.#engineStore.addQuadTreeNode(this.#engineStore.newNodeId, newNode as CanvasNode)

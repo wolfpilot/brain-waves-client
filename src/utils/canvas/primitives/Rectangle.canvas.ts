@@ -61,11 +61,11 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
   }
 
   public place = () => {
-    this.#updateStyles("done")
+    this.#updateStyles("placed")
   }
 
   public hover = (val: boolean) => {
-    this.#updateStyles(val ? "hover" : "done")
+    this.#updateStyles(val ? "hover" : "placed")
   }
 
   public select = (val: boolean) => {
@@ -161,7 +161,7 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
 
         break
       }
-      case "done": {
+      case "placed": {
         const cssFillColor = this.#canvasStore.cssVars.get("--c-node-fill")
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4")
         const cssSelectedBorderColor = this.#canvasStore.cssVars.get("--c-node-selected-border")

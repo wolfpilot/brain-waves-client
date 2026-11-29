@@ -74,7 +74,7 @@ class CanvasNodeImpl implements CanvasNode {
   }
 
   public updateMode = (mode: PrimitiveMode) => {
-    if (mode === "done") {
+    if (mode === "placed") {
       this.primitive.place()
     }
 
@@ -82,7 +82,7 @@ class CanvasNodeImpl implements CanvasNode {
   }
 
   public updateIsHovered = (val: boolean) => {
-    if (this.mode === "done") {
+    if (this.mode === "placed") {
       this.primitive.hover(val)
     }
 
