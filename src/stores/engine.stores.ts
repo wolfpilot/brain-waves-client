@@ -32,6 +32,7 @@ export const useEngineStore = defineStore("engine", () => {
     },
     removeNode(id: string) {
       state.nodes.delete(id)
+      state.quadtree.remove(id)
     },
     setHoveredNodeId(val: string | null) {
       state.hoveredNodeId = val
