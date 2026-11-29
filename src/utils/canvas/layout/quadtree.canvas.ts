@@ -4,6 +4,7 @@ import type { Bounds } from "@ts/math.types"
 
 // Utils
 import { isShapeWithinBoundaries } from "@utils/helpers/canvas.helpers"
+import { doBoundsOverlap } from "@utils/helpers/geometry.helpers"
 
 // Setup
 const MAX_NODES_PER_QUADRANT = 10
@@ -15,6 +16,7 @@ export interface QuadTree {
   isSubdivided: boolean
   add: (id: string, node: CanvasNode) => void
   contains: (node: CanvasNode) => boolean | undefined
+  query: (area: Bounds, found?: string[]) => string[]
 }
 
 class QuadTreeImpl implements QuadTree {
@@ -60,6 +62,21 @@ class QuadTreeImpl implements QuadTree {
 
   public contains = (node: CanvasNode) => {
     return isShapeWithinBoundaries(node.primitive, this.bounds)
+  }
+
+  /**
+   * Collect the IDs of all nodes stored in the quadrants overlapping the given area
+   */
+  public query = (area: Bounds, found: string[] = []) => {
+    if (!doBoundsOverlap(this.bounds, area)) return found
+
+    found.push(...this.nodes)
+
+    for (const quad of this.quadrants) {
+      quad.query(area, found)
+    }
+
+    return found
   }
 
   /**
