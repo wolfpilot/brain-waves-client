@@ -14,7 +14,7 @@ export interface QuadTree {
   quadrants: QuadTree[]
   isSubdivided: boolean
   add: (id: string, node: CanvasNode) => void
-  intersects: (node: CanvasNode) => boolean | undefined
+  contains: (node: CanvasNode) => boolean | undefined
 }
 
 class QuadTreeImpl implements QuadTree {
@@ -32,12 +32,10 @@ class QuadTreeImpl implements QuadTree {
 
   public add = (id: string, node: CanvasNode) => {
     // Check if the node is positioned within the current quadrant
-    if (!this.intersects(node)) {
-      return
-    }
+    if (!this.contains(node)) return
 
     // If there is space, add it to the current QuadTree
-    if (this.nodes.length < MAX_NODES_PER_QUADRANT) {
+    if (!this.isSubdivided && this.nodes.length < MAX_NODES_PER_QUADRANT) {
       this.nodes.push(id)
 
       return
@@ -47,17 +45,20 @@ class QuadTreeImpl implements QuadTree {
       this.#subdivide()
     }
 
-    // Otherwise, add the node to the relevant subquadrant
-    const targetQuad = [...this.quadrants.values()].find((quad) => quad.intersects(node))
+    // Otherwise, add the node to the subquadrant fully containing it
+    const targetQuad = this.quadrants.find((quad) => quad.contains(node))
 
+    // Nodes overlapping multiple subquadrants are kept in the current QuadTree
     if (!targetQuad) {
-      throw new Error("Unhandled exception: valid quadrant not found.")
+      this.nodes.push(id)
+
+      return
     }
 
     targetQuad.add(id, node)
   }
 
-  public intersects = (node: CanvasNode) => {
+  public contains = (node: CanvasNode) => {
     return isShapeWithinBoundaries(node.primitive, this.bounds)
   }
 
@@ -88,14 +89,14 @@ class QuadTreeImpl implements QuadTree {
       height: newHeight,
     }
 
-    const sw = {
+    const se = {
       x: x + newCoordX,
       y: y + newCoordY,
       width: newWidth,
       height: newHeight,
     }
 
-    const se = {
+    const sw = {
       x: x - newCoordX,
       y: y + newCoordY,
       width: newWidth,
