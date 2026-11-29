@@ -24,6 +24,7 @@ export const useIoStore = defineStore("io", () => {
     mousePos: <Coords | null>null,
     wheelOffsetY: <number>0,
     activeMouseButtons: <Map<MouseBtnValuesTypes, boolean>>new Map(),
+    activeKeys: <Map<string, boolean>>new Map(),
   })
 
   /**
@@ -84,6 +85,12 @@ export const useIoStore = defineStore("io", () => {
     },
     setActiveMouseButtons(key: MouseBtnValuesTypes, value: boolean) {
       state.activeMouseButtons.set(key, value)
+    },
+    setActiveKeys(key: string, value: boolean) {
+      state.activeKeys.set(key, value)
+    },
+    clearActiveKeys() {
+      state.activeKeys.clear()
     },
   }
 

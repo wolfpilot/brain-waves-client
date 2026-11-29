@@ -39,6 +39,20 @@ export const getCssVars = (elem: HTMLElement = document.documentElement) => {
   return res
 }
 
+/**
+ * Check if an element accepts text input, e.g. inputs, textareas or contenteditable elements
+ */
+export const isEditableElement = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) return false
+
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    target.isContentEditable
+  )
+}
+
 export const setCssVar = (
   key: string,
   value: string | null,

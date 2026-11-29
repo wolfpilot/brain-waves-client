@@ -11,6 +11,9 @@ import { type CanvasStore, useCanvasStore } from "@stores/canvas.stores"
 import { type IoStore, useIoStore } from "@stores/io.stores"
 import { type GUIStore, useGUIStore } from "@stores/gui.stores"
 
+// Constants
+import { KEYS } from "@constants/keys.constants"
+
 // Utils
 import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 import { isInsideShape } from "@utils/helpers/canvas.helpers"
@@ -53,6 +56,7 @@ class EngineImpl implements Engine {
     const { canvasSize, viewportOffset, zoomLevel } = storeToRefs(this.#canvasStore)
 
     watch(this.#ioStore.activeMouseButtons, this.#handleOnMouseButtonsChange)
+    watch(this.#ioStore.activeKeys, this.#handleOnKeysChange)
     watch(this.#guiStore, this.#handleOnGUIChange)
 
     watch(hoveredNodeId, this.#handleOnHoveredNodeIdChange)
@@ -70,6 +74,20 @@ class EngineImpl implements Engine {
     switch (true) {
       case state.get("left"):
         this.#handleOnLeftClick()
+        break
+      default:
+        break
+    }
+  }
+
+  #handleOnKeysChange = (state: IoStore["activeKeys"]) => {
+    switch (true) {
+      case state.get(KEYS.delete):
+      case state.get(KEYS.backspace):
+        this.#deleteSelectedNode()
+        break
+      case state.get(KEYS.escape):
+        this.#engineStore.setSelectedNodeId(null)
         break
       default:
         break
@@ -97,30 +115,7 @@ class EngineImpl implements Engine {
     if (!pos) return
 
     if (this.#canvasStore.activeTool === "Select") {
-      if (!this.#engineStore.nodes.size) return
-
-      // Only check the nodes stored in the quadrants under the mouse
-      const candidateIds = this.#engineStore.quadtree.query({ ...pos, width: 0, height: 0 })
-
-      /**
-       * As multiple shapes may overlap each other, keep the one being hovered
-       * which is topmost in the stack.
-       */
-      let hoveredNodeId: string | null = null
-      let hoveredZIndex = -1
-
-      for (const id of candidateIds) {
-        const node = this.#engineStore.nodes.get(id)
-
-        if (!node || node.zIndex === null || node.zIndex < hoveredZIndex) continue
-
-        if (isInsideShape(pos, node.primitive)) {
-          hoveredNodeId = id
-          hoveredZIndex = node.zIndex
-        }
-      }
-
-      this.#engineStore.setHoveredNodeId(hoveredNodeId)
+      this.#updateHoveredNode(pos)
     }
 
     if (this.#engineStore.activeNodeId) {
@@ -205,6 +200,55 @@ class EngineImpl implements Engine {
      * Instead, we wait for the Canvas DOM elem to update first, then run our transforms.
      */
     await nextTick()
+
+    this.#render()
+  }
+
+  #updateHoveredNode = (pos: Coords) => {
+    if (!this.#engineStore.nodes.size) return
+
+    // Only check the nodes stored in the quadrants under the mouse
+    const candidateIds = this.#engineStore.quadtree.query({ ...pos, width: 0, height: 0 })
+
+    /**
+     * As multiple shapes may overlap each other, keep the one being hovered
+     * which is topmost in the stack.
+     */
+    let hoveredNodeId: string | null = null
+    let hoveredZIndex = -1
+
+    for (const id of candidateIds) {
+      const node = this.#engineStore.nodes.get(id)
+
+      if (!node || node.zIndex === null || node.zIndex < hoveredZIndex) continue
+
+      if (isInsideShape(pos, node.primitive)) {
+        hoveredNodeId = id
+        hoveredZIndex = node.zIndex
+      }
+    }
+
+    this.#engineStore.setHoveredNodeId(hoveredNodeId)
+  }
+
+  #deleteSelectedNode = () => {
+    const id = this.#engineStore.selectedNodeId
+
+    if (!id) return
+
+    this.#engineStore.setSelectedNodeId(null)
+
+    if (this.#engineStore.hoveredNodeId === id) {
+      this.#engineStore.setHoveredNodeId(null)
+    }
+
+    // Also removes the node from the QuadTree
+    this.#engineStore.removeNode(id)
+
+    // Highlight any node which was hidden underneath the deleted one
+    if (this.#ioStore.mousePosOffset) {
+      this.#updateHoveredNode(this.#ioStore.mousePosOffset)
+    }
 
     this.#render()
   }
