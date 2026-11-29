@@ -42,6 +42,7 @@
 
   --c-node-fill: hsl(248.5 12.75% 10.75%);
   --c-node-hover-fill: hsl(252, 15%, 13%);
+  --c-node-selected-border: hsl(293.33, 11.25%, 60%);
 
   --c-success: hsl(142, 52%, 50%);
   --c-error: hsl(358, 82%, 64%);

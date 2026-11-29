@@ -90,6 +90,8 @@ class CanvasNodeImpl implements CanvasNode {
   }
 
   public updateIsSelected = (val: boolean) => {
+    this.primitive.select(val)
+
     this.isSelected = val
   }
 
