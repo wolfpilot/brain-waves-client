@@ -10,6 +10,8 @@ const useWebSocket = () => {
   const isConnected = ref<boolean>(false)
 
   const connect = (): void => {
+    if (!WS_ENDPOINT_URL) return
+
     if (ws.value) {
       console.warn("WebSocket already connected.")
       return
