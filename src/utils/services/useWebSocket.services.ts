@@ -2,7 +2,7 @@ import { ref, onUnmounted } from "vue"
 import { createSharedComposable } from "@vueuse/core"
 
 // Constants
-import { WS_ENDPOINT_URL } from "@constants/api.constants"
+import { WS_CANVAS_URL } from "@constants/api.constants"
 
 const useWebSocket = () => {
   const ws = ref<WebSocket | null>(null)
@@ -10,20 +10,19 @@ const useWebSocket = () => {
   const isConnected = ref<boolean>(false)
 
   const connect = (): void => {
-    if (!WS_ENDPOINT_URL) return
+    if (!WS_CANVAS_URL) return
 
     if (ws.value) {
       console.warn("WebSocket already connected.")
       return
     }
 
-    ws.value = new WebSocket(WS_ENDPOINT_URL)
+    ws.value = new WebSocket(WS_CANVAS_URL)
 
     ws.value.onopen = () => {
       if (!ws.value) return
 
       isConnected.value = true
-      ws.value.send("start")
 
       console.log("WebSocket connection opened.")
     }
