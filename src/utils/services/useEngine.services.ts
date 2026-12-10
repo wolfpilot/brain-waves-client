@@ -15,14 +15,16 @@ const useEngine = () => {
 
   // Helpers
   const _handleAddNode = (type: PrimitiveType): CanvasNode | void => {
-    const generatedId = uuidv4()
+    const newId = uuidv4()
+
     const node = new CanvasNode({
+      id: newId,
       type,
     })
 
     node.init()
-    engineStore.addNode(generatedId, node)
-    engineStore.setNewNodeId(generatedId)
+    engineStore.addNode(newId, node)
+    engineStore.setNewNodeId(newId)
 
     return node
   }

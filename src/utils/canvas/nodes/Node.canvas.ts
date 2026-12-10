@@ -1,15 +1,17 @@
 // Types
 import type { Primitives, PrimitiveType, PrimitiveMode } from "@ts/primitives.types"
+import type { NodeData } from "@ts/websockets.types"
 
 // Utils
-import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
-import { Rectangle, Circle } from "@utils/canvas/primitives"
+import { generatePrimitive, getPrimitiveSize, setPrimitiveSize } from "./utils/primitiveHelpers"
 
 export interface Props {
+  id: string
   type: PrimitiveType
 }
 
 export interface CanvasNode {
+  id: string
   mode: PrimitiveMode
   type: PrimitiveType
   primitive: Primitives
@@ -23,23 +25,14 @@ export interface CanvasNode {
   updateIsHovered: (val: boolean) => void
   updateIsSelected: (val: boolean) => void
   updateZIndex: (val: number) => void
-}
-
-const generatePrimitive = (type: PrimitiveType): Primitives => {
-  switch (type) {
-    case "rectangle":
-      return new Rectangle()
-    case "circle":
-      return new Circle()
-    default:
-      return assertExhaustiveGuard(type)
-  }
+  toData: () => NodeData | null
 }
 
 /**
  * Acts as a proxy for common properties and methods of various Primitives
  */
 class CanvasNodeImpl implements CanvasNode {
+  id: string
   mode: PrimitiveMode
   type: PrimitiveType
   primitive: Primitives
@@ -47,7 +40,8 @@ class CanvasNodeImpl implements CanvasNode {
   isSelected: boolean
   zIndex: number | null
 
-  constructor({ type }: Props) {
+  constructor({ id, type }: Props) {
+    this.id = id
     this.mode = "new"
     this.type = type
     this.primitive = generatePrimitive(type)
