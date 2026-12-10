@@ -50,6 +50,25 @@ class CanvasNodeImpl implements CanvasNode {
     this.zIndex = null
   }
 
+  /**
+   * Create an already placed node, e.g. from the server's canvas snapshot
+   */
+  public static fromData(data: NodeData): CanvasNodeImpl {
+    const node = new CanvasNodeImpl({ id: data.id, type: data.type })
+
+    // Sets the base styles, but may also move the node to the mouse while still "new"…
+    node.init()
+
+    // …so apply the stored position and size afterwards
+    node.primitive.pos = { x: data.x, y: data.y }
+    setPrimitiveSize(node.primitive, data)
+
+    node.updateMode("placed")
+    node.updateZIndex(data.zIndex)
+
+    return node
+  }
+
   public init() {
     this.#setup()
     this.draw()
@@ -91,6 +110,25 @@ class CanvasNodeImpl implements CanvasNode {
 
   public updateZIndex = (val: number) => {
     this.zIndex = val
+  }
+
+  /**
+   * The node as the server stores it, or `null` if it hasn't been placed yet
+   */
+  public toData = (): NodeData | null => {
+    const { pos } = this.primitive
+    const size = getPrimitiveSize(this.primitive)
+
+    if (!pos || !size || this.zIndex === null) return null
+
+    return {
+      id: this.id,
+      type: this.type,
+      zIndex: this.zIndex,
+      x: pos.x,
+      y: pos.y,
+      ...size,
+    }
   }
 
   #setup = () => {
