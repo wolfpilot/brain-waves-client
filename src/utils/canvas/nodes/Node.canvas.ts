@@ -1,6 +1,6 @@
 // Types
 import type { Primitives, PrimitiveType, PrimitiveMode } from "@ts/primitives.types"
-import type { NodeData } from "@ts/websockets.types"
+import type { NodeDTO } from "@ts/websockets.types"
 
 // Utils
 import { generatePrimitive, getPrimitiveSize, setPrimitiveSize } from "./utils/primitiveHelpers"
@@ -25,7 +25,7 @@ export interface CanvasNode {
   updateIsHovered: (val: boolean) => void
   updateIsSelected: (val: boolean) => void
   updateZIndex: (val: number) => void
-  toData: () => NodeData | null
+  toDTO: () => NodeDTO | null
 }
 
 /**
@@ -50,21 +50,22 @@ class CanvasNodeImpl implements CanvasNode {
     this.zIndex = null
   }
 
-  /**
-   * Create an already placed node, e.g. from the server's canvas snapshot
-   */
-  public static fromData(data: NodeData): CanvasNodeImpl {
-    const node = new CanvasNodeImpl({ id: data.id, type: data.type })
+  public static fromDTO(dto: NodeDTO): CanvasNodeImpl {
+    const node = new CanvasNodeImpl({ id: dto.id, type: dto.type })
 
-    // Sets the base styles, but may also move the node to the mouse while still "new"…
+    /**
+     * Set the base styles.
+     *
+     * At this point, the node is still in its "new" or unplaced state,
+     * thus we only apply the stored position and size afterwards
+     */
     node.init()
 
-    // …so apply the stored position and size afterwards
-    node.primitive.pos = { x: data.x, y: data.y }
-    setPrimitiveSize(node.primitive, data)
+    node.primitive.pos = { x: dto.x, y: dto.y }
+    setPrimitiveSize(node.primitive, dto)
 
     node.updateMode("placed")
-    node.updateZIndex(data.zIndex)
+    node.updateZIndex(dto.zIndex)
 
     return node
   }
@@ -112,10 +113,7 @@ class CanvasNodeImpl implements CanvasNode {
     this.zIndex = val
   }
 
-  /**
-   * The node as the server stores it, or `null` if it hasn't been placed yet
-   */
-  public toData = (): NodeData | null => {
+  public toDTO = (): NodeDTO | null => {
     const { pos } = this.primitive
     const size = getPrimitiveSize(this.primitive)
 

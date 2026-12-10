@@ -1,7 +1,7 @@
 // Types
 import type { PrimitiveType } from "@ts/primitives.types"
 
-export interface NodeData {
+export interface NodeDTO {
   id: string
   type: PrimitiveType
   zIndex: number
@@ -23,7 +23,7 @@ export interface NodeData {
  * The client then uses the id to identify which reply belongs to which request.
  */
 export interface ClientNodeUpsertMsg {
-  node: NodeData
+  node: NodeDTO
   requestId: string
   type: "node.upsert"
 }
@@ -42,7 +42,7 @@ export type ClientMessage = ClientNodeUpsertMsg | ClientNodeDeleteMsg
  * `error.requestId` is `null` when the server cannot deserialize the message.
  */
 export interface ServerCanvasSnapshotMsg {
-  nodes: NodeData[]
+  nodes: NodeDTO[]
   type: "canvas.snapshot"
 }
 
