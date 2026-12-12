@@ -11,11 +11,6 @@ const useCanvasSync = () => {
   webSocket.onSnapshot((msg) => {
     engineStore.replaceNodes(msg.nodes.map((dto) => CanvasNode.fromDTO(dto)))
   })
-
-  return {
-    connect: webSocket.connect,
-    isConnected: webSocket.isConnected,
-  }
 }
 
 export default createSharedComposable(useCanvasSync)

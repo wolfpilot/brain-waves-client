@@ -11,7 +11,7 @@ import {
 } from "@ts/websockets.types"
 
 // Constants
-import { WS_CANVAS_URL } from "@constants/api.constants"
+import { WS_ENDPOINT } from "@constants/api.constants"
 
 // Utils
 import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
@@ -85,14 +85,14 @@ const useWebSocket = () => {
 
   // API
   const connect = (): void => {
-    if (!WS_CANVAS_URL) return
+    if (!WS_ENDPOINT) return
 
     if (ws.value) {
       console.warn("WebSocket already connected.")
       return
     }
 
-    ws.value = new WebSocket(WS_CANVAS_URL)
+    ws.value = new WebSocket(WS_ENDPOINT)
 
     ws.value.onopen = () => {
       isConnected.value = true
