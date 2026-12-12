@@ -45,10 +45,6 @@ export interface ClientNodeDeleteMsg {
 export type ClientMessage = ClientNodeUpsertMsg | ClientNodeDeleteMsg
 
 // SERVER
-
-/**
- * `error.requestId` is `null` when the server cannot deserialize the message.
- */
 export interface ServerCanvasSnapshotMsg {
   nodes: NodeDTO[]
   type: typeof SERVER_MESSAGE_TYPES.canvasSnapshot
@@ -61,6 +57,7 @@ export interface ServerAckMsg {
 
 export interface ServerErrorMsg {
   message: string
+  // `error.requestId` is `null` when the server cannot deserialize the message.
   requestId: string | null
   type: typeof SERVER_MESSAGE_TYPES.error
 }

@@ -51,7 +51,7 @@ class EngineImpl implements Engine {
   }
 
   #bindListeners = () => {
-    const { newNodeId, hoveredNodeId, selectedNodeId } = storeToRefs(this.#engineStore)
+    const { newNodeId, hoveredNodeId, selectedNodeId, nodes } = storeToRefs(this.#engineStore)
     const { mousePosOffset } = storeToRefs(this.#ioStore)
     const { canvasSize, viewportOffset, zoomLevel } = storeToRefs(this.#canvasStore)
 
@@ -62,6 +62,7 @@ class EngineImpl implements Engine {
     watch(hoveredNodeId, this.#handleOnHoveredNodeIdChange)
     watch(selectedNodeId, this.#handleOnSelectedNodeIdChange)
     watch(newNodeId, this.#handleOnNewNodeIdChange)
+    watch(nodes, this.#render)
     watch(mousePosOffset, this.#handleOnMousePosOffsetChange)
     watch(canvasSize, this.#handleOnCanvasSizeChange)
     watch(viewportOffset, this.#handleOnViewportOffsetChange)

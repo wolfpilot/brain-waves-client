@@ -1,12 +1,13 @@
 import { ref, onUnmounted } from "vue"
-import { createSharedComposable } from "@vueuse/core"
+import { createEventHook, createSharedComposable } from "@vueuse/core"
 
 // Types
 import {
-  type ClientMessage,
-  SERVER_MESSAGE_TYPES,
-  type ServerMessage,
   isServerMessage,
+  SERVER_MESSAGE_TYPES,
+  type ClientMessage,
+  type ServerCanvasSnapshotMsg,
+  type ServerMessage,
 } from "@ts/websockets.types"
 
 // Constants
@@ -22,12 +23,16 @@ const useWebSocket = () => {
   // Requests sent to the server that are still waiting for an `ack` or `error`
   const pendingRequests = new Map<string, ClientMessage>()
 
+  const snapshotHook = createEventHook<ServerCanvasSnapshotMsg>()
+
   // Helpers
   const handleServerMessage = (msg: ServerMessage) => {
     switch (msg.type) {
       case SERVER_MESSAGE_TYPES.canvasSnapshot:
-        // TODO: Load nodes into engine
         console.log("Received canvas snapshot:", msg.nodes)
+
+        snapshotHook.trigger(msg)
+
         break
       case SERVER_MESSAGE_TYPES.ack:
         pendingRequests.delete(msg.requestId)
@@ -133,6 +138,7 @@ const useWebSocket = () => {
     connect,
     disconnect,
     send,
+    onSnapshot: snapshotHook.on,
   }
 }
 
