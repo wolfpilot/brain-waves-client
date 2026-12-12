@@ -31,6 +31,7 @@ const useWebSocket = () => {
       case SERVER_MESSAGE_TYPES.canvasSnapshot:
         console.log("Received canvas snapshot:", msg.nodes)
 
+        pendingRequests.delete(msg.requestId)
         snapshotHook.trigger(msg)
 
         break
