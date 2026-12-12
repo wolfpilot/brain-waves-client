@@ -1,6 +1,14 @@
 // Types
 import type { PrimitiveType } from "@ts/primitives.types"
 
+export const SERVER_MESSAGE_TYPES = {
+  canvasSnapshot: "canvas.snapshot",
+  ack: "ack",
+  error: "error",
+} as const
+
+export type ServerMessageTypes = (typeof SERVER_MESSAGE_TYPES)[keyof typeof SERVER_MESSAGE_TYPES]
+
 export interface NodeDTO {
   id: string
   type: PrimitiveType
@@ -15,7 +23,7 @@ export interface NodeDTO {
 
 /**
  * With each message, the client generates a `requestId` that is then
- * echoed back by the server with a matching `ack` or `error`.
+ * echoed back by the server with a matching `ack` or `err`.
  *
  * Because WebSockets are an "open" connection, the client may send several
  * messages before any reply arrives.
@@ -43,18 +51,25 @@ export type ClientMessage = ClientNodeUpsertMsg | ClientNodeDeleteMsg
  */
 export interface ServerCanvasSnapshotMsg {
   nodes: NodeDTO[]
-  type: "canvas.snapshot"
+  type: typeof SERVER_MESSAGE_TYPES.canvasSnapshot
 }
 
 export interface ServerAckMsg {
   requestId: string
-  type: "ack"
+  type: typeof SERVER_MESSAGE_TYPES.ack
 }
 
 export interface ServerErrorMsg {
   message: string
   requestId: string | null
-  type: "error"
+  type: typeof SERVER_MESSAGE_TYPES.error
 }
 
 export type ServerMessage = ServerCanvasSnapshotMsg | ServerAckMsg | ServerErrorMsg
+
+// Typeguards
+export const isServerMessage = (val: unknown): val is ServerMessage =>
+  typeof val === "object" &&
+  val !== null &&
+  "type" in val &&
+  Object.values(SERVER_MESSAGE_TYPES).includes(val.type as ServerMessage["type"])

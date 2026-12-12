@@ -1,14 +1,84 @@
 import { ref, onUnmounted } from "vue"
 import { createSharedComposable } from "@vueuse/core"
 
+// Types
+import {
+  type ClientMessage,
+  SERVER_MESSAGE_TYPES,
+  type ServerMessage,
+  isServerMessage,
+} from "@ts/websockets.types"
+
 // Constants
 import { WS_CANVAS_URL } from "@constants/api.constants"
 
+// Utils
+import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
+
 const useWebSocket = () => {
   const ws = ref<WebSocket | null>(null)
-  const messages = ref<string[]>([])
   const isConnected = ref<boolean>(false)
 
+  // Requests sent to the server that are still waiting for an `ack` or `error`
+  const pendingRequests = new Map<string, ClientMessage>()
+
+  // Helpers
+  const handleServerMessage = (msg: ServerMessage) => {
+    switch (msg.type) {
+      case SERVER_MESSAGE_TYPES.canvasSnapshot:
+        // TODO: Load nodes into engine
+        console.log("Received canvas snapshot:", msg.nodes)
+        break
+      case SERVER_MESSAGE_TYPES.ack:
+        pendingRequests.delete(msg.requestId)
+        break
+      case SERVER_MESSAGE_TYPES.error:
+        if (!msg.requestId) {
+          console.error(`Server could not read a message: ${msg.message}`)
+          break
+        }
+
+        console.error(`Request failed: ${msg.message}`, pendingRequests.get(msg.requestId))
+        pendingRequests.delete(msg.requestId)
+        break
+      default:
+        assertExhaustiveGuard(msg)
+    }
+  }
+
+  const handleOnMessage = (e: MessageEvent<string>) => {
+    let data: unknown
+
+    try {
+      data = JSON.parse(e.data)
+    } catch {
+      console.error("Received invalid JSON from server:", e.data)
+      return
+    }
+
+    if (!isServerMessage(data)) {
+      console.error("Received unknown message from server:", data)
+      return
+    }
+
+    handleServerMessage(data)
+  }
+
+  const handleOnClose = () => {
+    isConnected.value = false
+
+    // Reset to allow connecting again
+    ws.value = null
+
+    if (pendingRequests.size) {
+      console.warn("Connection closed with pending requests:", [...pendingRequests.values()])
+      pendingRequests.clear()
+    }
+
+    console.log("WebSocket connection closed.")
+  }
+
+  // API
   const connect = (): void => {
     if (!WS_CANVAS_URL) return
 
@@ -20,64 +90,49 @@ const useWebSocket = () => {
     ws.value = new WebSocket(WS_CANVAS_URL)
 
     ws.value.onopen = () => {
-      if (!ws.value) return
-
       isConnected.value = true
 
       console.log("WebSocket connection opened.")
     }
 
-    ws.value.onclose = () => {
-      isConnected.value = false
-
-      console.log("WebSocket connection closed.")
-    }
-
-    ws.value.onmessage = (event: MessageEvent) => {
-      messages.value.push(event.data)
-
-      console.log("WebSocket message received:", event.data)
-    }
+    ws.value.onclose = handleOnClose
+    ws.value.onmessage = handleOnMessage
 
     ws.value.onerror = (error: Event) => {
       console.error("WebSocket error:", error)
     }
   }
 
-  // Disconnect the WebSocket
+  const send = (msg: ClientMessage): void => {
+    if (!isConnected.value || !ws.value) {
+      console.warn("Cannot send message, WebSocket is not connected.")
+      return
+    }
+
+    pendingRequests.set(msg.requestId, msg)
+
+    ws.value.send(JSON.stringify(msg))
+  }
+
   const disconnect = (): void => {
     if (!ws.value) {
       console.warn("Cannot disconnect, WebSocket is not connected.")
-
       return
     }
 
+    // `handleOnClose` resets the state once the connection has actually closed
     ws.value.close()
-    ws.value = null
   }
 
-  // Send a message via WebSocket
-  const sendMessage = (message: string): void => {
-    if (!isConnected.value || !ws.value) {
-      console.warn("Cannot send message, WebSocket is not connected.")
-
-      return
-    }
-
-    ws.value.send(message)
-  }
-
-  // Clean up the WebSocket when the component using this service is destroyed
   onUnmounted(() => {
     disconnect()
   })
 
   return {
+    isConnected,
     connect,
     disconnect,
-    isConnected,
-    messages,
-    sendMessage,
+    send,
   }
 }
 
