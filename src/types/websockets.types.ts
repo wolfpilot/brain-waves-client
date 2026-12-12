@@ -6,8 +6,15 @@ export const SERVER_MESSAGE_TYPES = {
   ack: "ack",
   error: "error",
 } as const
-
 export type ServerMessageTypes = (typeof SERVER_MESSAGE_TYPES)[keyof typeof SERVER_MESSAGE_TYPES]
+
+export const CLIENT_MESSAGE_TYPES = {
+  canvasLoad: "canvas.load",
+  nodeUpsert: "node.upsert",
+  nodeDelete: "node.delete",
+} as const
+
+export type ClientMessageTypes = (typeof CLIENT_MESSAGE_TYPES)[keyof typeof CLIENT_MESSAGE_TYPES]
 
 export interface NodeDTO {
   id: string
@@ -23,30 +30,37 @@ export interface NodeDTO {
 
 /**
  * With each message, the client generates a `requestId` that is then
- * echoed back by the server with a matching `ack` or `err`.
+ * echoed back by the server with a matching `ack` or `error`.
  *
  * Because WebSockets are an "open" connection, the client may send several
  * messages before any reply arrives.
  *
  * The client then uses the id to identify which reply belongs to which request.
  */
+export interface ClientCanvasLoadMsg {
+  canvasId: string
+  requestId: string
+  type: typeof CLIENT_MESSAGE_TYPES.canvasLoad
+}
+
 export interface ClientNodeUpsertMsg {
   node: NodeDTO
   requestId: string
-  type: "node.upsert"
+  type: typeof CLIENT_MESSAGE_TYPES.nodeUpsert
 }
 
 export interface ClientNodeDeleteMsg {
   id: string
   requestId: string
-  type: "node.delete"
+  type: typeof CLIENT_MESSAGE_TYPES.nodeDelete
 }
 
-export type ClientMessage = ClientNodeUpsertMsg | ClientNodeDeleteMsg
+export type ClientMessage = ClientCanvasLoadMsg | ClientNodeUpsertMsg | ClientNodeDeleteMsg
 
 // SERVER
 export interface ServerCanvasSnapshotMsg {
   nodes: NodeDTO[]
+  requestId: string
   type: typeof SERVER_MESSAGE_TYPES.canvasSnapshot
 }
 
