@@ -22,7 +22,10 @@ import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 const useWebSocket = () => {
   const ws = ref<WebSocket | null>(null)
   const isConnected = ref<boolean>(false)
-  const reconnectAttempts = ref<number>(0)
+
+  let allowReconnect: boolean = true
+  let reconnectAttempts: number = 0
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 
   // Requests sent to the server that are still waiting for an `ack` or `error`
   const pendingRequests = new Map<string, ClientMessage>()
@@ -87,12 +90,16 @@ const useWebSocket = () => {
 
     console.log("WebSocket connection closed.")
 
-    reconnect()
+    if (allowReconnect) {
+      reconnect()
+    }
   }
 
   // API
   const connect = (): void => {
     if (!WS_ENDPOINT) return
+
+    allowReconnect = true
 
     if (ws.value) {
       console.warn("WebSocket already connected.")
@@ -103,7 +110,7 @@ const useWebSocket = () => {
 
     ws.value.onopen = () => {
       isConnected.value = true
-      reconnectAttempts.value = 0
+      reconnectAttempts = 0
 
       console.log("WebSocket connection opened.")
     }
@@ -117,20 +124,32 @@ const useWebSocket = () => {
   }
 
   const reconnect = (): void => {
-    console.log("reconnectAttempts", reconnectAttempts.value)
-
-    if (reconnectAttempts.value >= MAX_RECONNECT_ATTEMPTS) {
+    if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
       console.error("Max number of reconnection attempts reached.")
       return
     }
 
-    const expBackoffTimeout = Math.pow(RECONNECT_DELAY_BASE_S, reconnectAttempts.value) * 1000
+    const expBackoffTimeout = Math.pow(RECONNECT_DELAY_BASE_S, reconnectAttempts) * 1000
 
-    setTimeout(() => {
-      reconnectAttempts.value++
+    reconnectTimer = setTimeout(() => {
+      reconnectAttempts++
 
       connect()
     }, expBackoffTimeout)
+  }
+
+  const disconnect = (): void => {
+    allowReconnect = false
+
+    clearTimeout(reconnectTimer)
+
+    if (!ws.value) {
+      console.warn("Cannot disconnect, WebSocket is not connected.")
+      return
+    }
+
+    // `handleOnClose` resets the state once the connection has actually closed
+    ws.value.close()
   }
 
   const send = (msg: ClientMessage): void => {
@@ -144,16 +163,7 @@ const useWebSocket = () => {
     ws.value.send(JSON.stringify(msg))
   }
 
-  const disconnect = (): void => {
-    if (!ws.value) {
-      console.warn("Cannot disconnect, WebSocket is not connected.")
-      return
-    }
-
-    // `handleOnClose` resets the state once the connection has actually closed
-    ws.value.close()
-  }
-
+  // Cleanup
   onUnmounted(() => {
     disconnect()
   })
