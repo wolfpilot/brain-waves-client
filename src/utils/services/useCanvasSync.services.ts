@@ -29,6 +29,34 @@ const useCanvasSync = () => {
     })
   }
 
+  const saveNode = (node: CanvasNode) => {
+    const dto = node.toDTO()
+
+    if (!dto) {
+      console.error("Could not map to Canvas node DTO.")
+      return
+    }
+
+    webSocket.send({
+      type: CLIENT_MESSAGE_TYPES.nodeUpsert,
+      requestId: uuidv4(),
+      node: dto,
+    })
+  }
+
+  const deleteNode = (nodeId: string) => {
+    if (!nodeId) {
+      console.error("Could not delete Canvas node. Reason: missing node ID.")
+      return
+    }
+
+    webSocket.send({
+      type: CLIENT_MESSAGE_TYPES.nodeDelete,
+      requestId: uuidv4(),
+      nodeId,
+    })
+  }
+
   // Listeners
   watch(webSocket.isConnected, (isConnected) => {
     if (!isConnected) return
@@ -49,7 +77,11 @@ const useCanvasSync = () => {
 
   return {
     loadCanvas,
+    saveNode,
+    deleteNode,
   }
 }
+
+export type UseCanvasSyncType = ReturnType<typeof useCanvasSync>
 
 export default createSharedComposable(useCanvasSync)

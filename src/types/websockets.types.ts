@@ -50,7 +50,7 @@ export interface ClientNodeUpsertMsg {
 }
 
 export interface ClientNodeDeleteMsg {
-  id: string
+  nodeId: string
   requestId: string
   type: typeof CLIENT_MESSAGE_TYPES.nodeDelete
 }

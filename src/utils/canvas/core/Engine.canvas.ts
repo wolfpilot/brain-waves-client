@@ -20,6 +20,8 @@ import { isInsideShape } from "@utils/helpers/canvas.helpers"
 
 // Canvas
 import { GUI, Debugger } from "@utils/canvas/gui"
+import { useCanvasSync } from "@utils/services"
+import type { UseCanvasSyncType } from "@utils/services/useCanvasSync.services"
 
 export interface Engine {
   init: () => void
@@ -32,6 +34,7 @@ class EngineImpl implements Engine {
   #guiStore: GUIStore
   #gui: GUI
   #debugger: Debugger
+  #canvasSync: UseCanvasSyncType
 
   constructor() {
     this.#engineStore = useEngineStore()
@@ -41,6 +44,8 @@ class EngineImpl implements Engine {
 
     this.#gui = new GUI()
     this.#debugger = new Debugger()
+
+    this.#canvasSync = useCanvasSync()
   }
 
   public init = async () => {
@@ -233,25 +238,25 @@ class EngineImpl implements Engine {
   }
 
   #deleteSelectedNode = () => {
-    const id = this.#engineStore.selectedNodeId
+    const nodeId = this.#engineStore.selectedNodeId
 
-    if (!id) return
+    if (!nodeId) return
 
     this.#engineStore.setSelectedNodeId(null)
 
-    if (this.#engineStore.hoveredNodeId === id) {
+    if (this.#engineStore.hoveredNodeId === nodeId) {
       this.#engineStore.setHoveredNodeId(null)
     }
 
     // Also removes the node from the QuadTree
-    this.#engineStore.removeNode(id)
+    this.#engineStore.removeNode(nodeId)
 
     // Highlight any node which was hidden underneath the deleted one
     if (this.#ioStore.mousePosOffset) {
       this.#updateHoveredNode(this.#ioStore.mousePosOffset)
     }
 
-    this.#render()
+    this.#canvasSync.deleteNode(nodeId)
   }
 
   #placeNode = () => {
@@ -259,7 +264,10 @@ class EngineImpl implements Engine {
 
     const newNode = this.#engineStore.nodes.get(this.#engineStore.newNodeId)
 
-    if (!newNode) return
+    if (!newNode) {
+      console.error("Could not find new Canvas node.")
+      return
+    }
 
     newNode.updateMode("placed")
     newNode.updateZIndex(this.#engineStore.claimZIndex())
@@ -268,6 +276,8 @@ class EngineImpl implements Engine {
     this.#engineStore.setHoveredNodeId(this.#engineStore.newNodeId)
     this.#engineStore.setNewNodeId(null)
     this.#canvasStore.resetActiveTool()
+
+    this.#canvasSync.saveNode(newNode as CanvasNode)
   }
 
   #centre = () => {
