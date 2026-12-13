@@ -10,6 +10,9 @@ import {
   type ServerMessage,
 } from "@ts/websockets.types"
 
+// Config
+import { MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAY_MS } from "@configs/webSocket.config"
+
 // Constants
 import { WS_ENDPOINT } from "@constants/api.constants"
 
@@ -19,6 +22,7 @@ import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 const useWebSocket = () => {
   const ws = ref<WebSocket | null>(null)
   const isConnected = ref<boolean>(false)
+  const reconnectAttempts = ref<number>(0)
 
   // Requests sent to the server that are still waiting for an `ack` or `error`
   const pendingRequests = new Map<string, ClientMessage>()
@@ -82,6 +86,8 @@ const useWebSocket = () => {
     }
 
     console.log("WebSocket connection closed.")
+
+    reconnect()
   }
 
   // API
@@ -107,6 +113,19 @@ const useWebSocket = () => {
     ws.value.onerror = (error: Event) => {
       console.error("WebSocket error:", error)
     }
+  }
+
+  const reconnect = (): void => {
+    if (reconnectAttempts.value >= MAX_RECONNECT_ATTEMPTS) {
+      console.error("Max number of reconnection attempts reached.")
+      return
+    }
+
+    setTimeout(() => {
+      reconnectAttempts.value++
+
+      connect()
+    }, RECONNECT_DELAY_MS)
   }
 
   const send = (msg: ClientMessage): void => {
