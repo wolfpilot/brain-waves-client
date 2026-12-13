@@ -32,9 +32,16 @@ import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
  * e.g. 1s, 2s, 4s, 8s... up to the max delay
  */
 const getReconnectDelay = (attempt: number): number => {
-  const delayMs = Math.pow(RECONNECT_INITIAL_DELAY_MS * RECONNECT_BACKOFF_FACTOR, attempt)
+  const expDelay = Math.pow(RECONNECT_INITIAL_DELAY_MS * RECONNECT_BACKOFF_FACTOR, attempt)
+  const delay = Math.min(expDelay, RECONNECT_MAX_DELAY_MS)
 
-  return Math.min(delayMs, RECONNECT_MAX_DELAY_MS)
+  /**
+   * Add a semi-randomised jitter to the delay so clients don't all retry
+   * at the same time after a server restart.
+   *
+   * Avoids "thundering herd" situations.
+   */
+  return delay / 2 + Math.random() * (delay / 2)
 }
 
 const useWebSocket = () => {
