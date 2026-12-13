@@ -24,7 +24,7 @@ import { useCanvasSync } from "@utils/services"
 import type { UseCanvasSyncType } from "@utils/services/useCanvasSync.services"
 
 export interface Engine {
-  init: () => void
+  init: () => Promise<void>
 }
 
 class EngineImpl implements Engine {
