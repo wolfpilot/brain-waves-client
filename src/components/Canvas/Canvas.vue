@@ -11,18 +11,21 @@ import { useEngineStore } from "@stores/engine.stores"
 import { CLASSNAMES } from "@constants/styles.constants"
 
 // Utils
-import { useCanvas } from "@utils/services"
+import { useCanvas, useCanvasSync } from "@utils/services"
 import { getCssVars, setCssVar } from "@utils/helpers/dom.helpers"
 import { IoManager } from "@utils/managers"
 import { Engine } from "@utils/canvas/core"
 
 // Components
 import { Toolbar } from "@components/gui"
+import { MOCK_CANVAS_ID } from "@constants/api.constants"
 
 const canvasStore = useCanvasStore()
 const ioStore = useIoStore()
 const engineStore = useEngineStore()
+
 const canvasService = useCanvas()
+const canvasSync = useCanvasSync()
 
 const { viewportOffset, zoomScale } = storeToRefs(canvasStore)
 const { windowSize, mousePos, wheelOffsetY } = storeToRefs(ioStore)
@@ -120,7 +123,7 @@ const panViewport = (dX: number, dY: number) => {
 }
 
 // Lifecycle
-onMounted(() => {
+onMounted(async () => {
   const ctx = canvasRef.value?.getContext("2d") || null
 
   if (!ctx) return
@@ -138,7 +141,9 @@ onMounted(() => {
   const engine = new Engine()
 
   ioManager.init()
-  engine.init()
+  await engine.init()
+
+  canvasSync.loadCanvas(MOCK_CANVAS_ID)
 })
 
 // Handlers

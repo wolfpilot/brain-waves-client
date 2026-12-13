@@ -86,7 +86,7 @@ class CirclePrimitiveImpl implements CirclePrimitive {
       x: formatToDecimal(this.pos.x * this.#canvasStore.zoomScale),
       y: formatToDecimal(this.pos.y * this.#canvasStore.zoomScale),
     }
-    this.scaledRadius = formatToDecimal(config.nodes.circle.radius * this.#canvasStore.zoomScale)
+    this.scaledRadius = formatToDecimal(this.radius * this.#canvasStore.zoomScale)
   }
 
   public updatePosition = () => {
