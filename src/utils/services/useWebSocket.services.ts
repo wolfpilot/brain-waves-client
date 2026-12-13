@@ -143,4 +143,6 @@ const useWebSocket = () => {
   }
 }
 
+export type UseWebSocketType = ReturnType<typeof useWebSocket>
+
 export default createSharedComposable(useWebSocket)
