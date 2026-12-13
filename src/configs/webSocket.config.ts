@@ -1,2 +1,2 @@
 export const MAX_RECONNECT_ATTEMPTS = 5
-export const RECONNECT_DELAY_MS = 2000
+export const RECONNECT_DELAY_BASE_S = 2

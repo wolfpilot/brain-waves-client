@@ -11,7 +11,7 @@ import {
 } from "@ts/websockets.types"
 
 // Config
-import { MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAY_MS } from "@configs/webSocket.config"
+import { MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAY_BASE_S } from "@configs/webSocket.config"
 
 // Constants
 import { WS_ENDPOINT } from "@constants/api.constants"
@@ -103,6 +103,7 @@ const useWebSocket = () => {
 
     ws.value.onopen = () => {
       isConnected.value = true
+      reconnectAttempts.value = 0
 
       console.log("WebSocket connection opened.")
     }
@@ -116,16 +117,20 @@ const useWebSocket = () => {
   }
 
   const reconnect = (): void => {
+    console.log("reconnectAttempts", reconnectAttempts.value)
+
     if (reconnectAttempts.value >= MAX_RECONNECT_ATTEMPTS) {
       console.error("Max number of reconnection attempts reached.")
       return
     }
 
+    const expBackoffTimeout = Math.pow(RECONNECT_DELAY_BASE_S, reconnectAttempts.value) * 1000
+
     setTimeout(() => {
       reconnectAttempts.value++
 
       connect()
-    }, RECONNECT_DELAY_MS)
+    }, expBackoffTimeout)
   }
 
   const send = (msg: ClientMessage): void => {
