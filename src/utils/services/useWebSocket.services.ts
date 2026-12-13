@@ -1,5 +1,5 @@
-import { ref, onUnmounted } from "vue"
-import { createEventHook, createSharedComposable } from "@vueuse/core"
+import { ref, watch, onUnmounted } from "vue"
+import { createEventHook, createSharedComposable, useOnline } from "@vueuse/core"
 
 // Types
 import {
@@ -27,9 +27,11 @@ const useWebSocket = () => {
   let reconnectAttempts: number = 0
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 
+  const isOnline = useOnline()
+
   // Requests sent to the server that are still waiting for an `ack` or `error`
   const pendingRequests = new Map<string, ClientMessage>()
-
+  // Watch for incoming server snapshot messages
   const snapshotHook = createEventHook<ServerCanvasSnapshotMsg>()
 
   // Helpers
@@ -162,6 +164,21 @@ const useWebSocket = () => {
 
     ws.value.send(JSON.stringify(msg))
   }
+
+  // Listeners
+  watch(isOnline, (online) => {
+    if (!online || !allowReconnect || isConnected.value) return
+
+    /**
+     * Network connection resumed.
+     *
+     * Reset reconnection backoff, even if previous attempts already gave up.
+     */
+    clearTimeout(reconnectTimer)
+    reconnectAttempts = 0
+
+    connect()
+  })
 
   // Cleanup
   onUnmounted(() => {
