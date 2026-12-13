@@ -11,13 +11,31 @@ import {
 } from "@ts/websockets.types"
 
 // Config
-import { MAX_RECONNECT_ATTEMPTS, RECONNECT_DELAY_BASE_S } from "@configs/webSocket.config"
+import {
+  MAX_RECONNECT_ATTEMPTS,
+  RECONNECT_BACKOFF_FACTOR,
+  RECONNECT_INITIAL_DELAY_MS,
+  RECONNECT_MAX_DELAY_MS,
+} from "@configs/webSocket.config"
 
 // Constants
 import { WS_ENDPOINT } from "@constants/api.constants"
 
 // Utils
 import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
+
+// Helpers
+
+/**
+ * Returns an exponential backoff timer
+ *
+ * e.g. 1s, 2s, 4s, 8s... up to the max delay
+ */
+const getReconnectDelay = (attempt: number): number => {
+  const delayMs = Math.pow(RECONNECT_INITIAL_DELAY_MS * RECONNECT_BACKOFF_FACTOR, attempt)
+
+  return Math.min(delayMs, RECONNECT_MAX_DELAY_MS)
+}
 
 const useWebSocket = () => {
   const ws = ref<WebSocket | null>(null)
@@ -34,7 +52,6 @@ const useWebSocket = () => {
   // Watch for incoming server snapshot messages
   const snapshotHook = createEventHook<ServerCanvasSnapshotMsg>()
 
-  // Helpers
   const handleServerMessage = (msg: ServerMessage) => {
     switch (msg.type) {
       case SERVER_MESSAGE_TYPES.canvasSnapshot:
@@ -131,13 +148,11 @@ const useWebSocket = () => {
       return
     }
 
-    const expBackoffTimeout = Math.pow(RECONNECT_DELAY_BASE_S, reconnectAttempts) * 1000
-
     reconnectTimer = setTimeout(() => {
       reconnectAttempts++
 
       connect()
-    }, expBackoffTimeout)
+    }, getReconnectDelay(reconnectAttempts))
   }
 
   const disconnect = (): void => {
