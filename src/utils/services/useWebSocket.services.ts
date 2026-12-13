@@ -1,5 +1,5 @@
-import { ref, onUnmounted } from "vue"
-import { createEventHook, createSharedComposable } from "@vueuse/core"
+import { ref, watch, onUnmounted } from "vue"
+import { createEventHook, createSharedComposable, useOnline } from "@vueuse/core"
 
 // Types
 import {
@@ -10,22 +10,55 @@ import {
   type ServerMessage,
 } from "@ts/websockets.types"
 
+// Config
+import {
+  MAX_RECONNECT_ATTEMPTS,
+  RECONNECT_BACKOFF_FACTOR,
+  RECONNECT_INITIAL_DELAY_MS,
+  RECONNECT_MAX_DELAY_MS,
+} from "@configs/webSocket.config"
+
 // Constants
 import { WS_ENDPOINT } from "@constants/api.constants"
 
 // Utils
 import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 
+// Helpers
+
+/**
+ * Returns an exponential backoff timer
+ *
+ * e.g. 1s, 2s, 4s, 8s... up to the max delay
+ */
+const getReconnectDelay = (attempt: number): number => {
+  const expDelay = Math.pow(RECONNECT_INITIAL_DELAY_MS * RECONNECT_BACKOFF_FACTOR, attempt)
+  const delay = Math.min(expDelay, RECONNECT_MAX_DELAY_MS)
+
+  /**
+   * Add a semi-randomised jitter to the delay so clients don't all retry
+   * at the same time after a server restart.
+   *
+   * Avoids "thundering herd" situations.
+   */
+  return delay / 2 + Math.random() * (delay / 2)
+}
+
 const useWebSocket = () => {
   const ws = ref<WebSocket | null>(null)
   const isConnected = ref<boolean>(false)
 
+  let allowReconnect: boolean = true
+  let reconnectAttempts: number = 0
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+
+  const isOnline = useOnline()
+
   // Requests sent to the server that are still waiting for an `ack` or `error`
   const pendingRequests = new Map<string, ClientMessage>()
-
+  // Watch for incoming server snapshot messages
   const snapshotHook = createEventHook<ServerCanvasSnapshotMsg>()
 
-  // Helpers
   const handleServerMessage = (msg: ServerMessage) => {
     switch (msg.type) {
       case SERVER_MESSAGE_TYPES.canvasSnapshot:
@@ -82,11 +115,17 @@ const useWebSocket = () => {
     }
 
     console.log("WebSocket connection closed.")
+
+    if (allowReconnect) {
+      reconnect()
+    }
   }
 
   // API
   const connect = (): void => {
     if (!WS_ENDPOINT) return
+
+    allowReconnect = true
 
     if (ws.value) {
       console.warn("WebSocket already connected.")
@@ -97,6 +136,7 @@ const useWebSocket = () => {
 
     ws.value.onopen = () => {
       isConnected.value = true
+      reconnectAttempts = 0
 
       console.log("WebSocket connection opened.")
     }
@@ -107,6 +147,33 @@ const useWebSocket = () => {
     ws.value.onerror = (error: Event) => {
       console.error("WebSocket error:", error)
     }
+  }
+
+  const reconnect = (): void => {
+    if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      console.error("Max number of reconnection attempts reached.")
+      return
+    }
+
+    reconnectTimer = setTimeout(() => {
+      reconnectAttempts++
+
+      connect()
+    }, getReconnectDelay(reconnectAttempts))
+  }
+
+  const disconnect = (): void => {
+    allowReconnect = false
+
+    clearTimeout(reconnectTimer)
+
+    if (!ws.value) {
+      console.warn("Cannot disconnect, WebSocket is not connected.")
+      return
+    }
+
+    // `handleOnClose` resets the state once the connection has actually closed
+    ws.value.close()
   }
 
   const send = (msg: ClientMessage): void => {
@@ -120,16 +187,22 @@ const useWebSocket = () => {
     ws.value.send(JSON.stringify(msg))
   }
 
-  const disconnect = (): void => {
-    if (!ws.value) {
-      console.warn("Cannot disconnect, WebSocket is not connected.")
-      return
-    }
+  // Listeners
+  watch(isOnline, (online) => {
+    if (!online || !allowReconnect || isConnected.value) return
 
-    // `handleOnClose` resets the state once the connection has actually closed
-    ws.value.close()
-  }
+    /**
+     * Network connection resumed.
+     *
+     * Reset reconnection backoff, even if previous attempts already gave up.
+     */
+    clearTimeout(reconnectTimer)
+    reconnectAttempts = 0
 
+    connect()
+  })
+
+  // Cleanup
   onUnmounted(() => {
     disconnect()
   })
