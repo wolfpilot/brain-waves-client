@@ -32,7 +32,7 @@ import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
  * e.g. 1s, 2s, 4s, 8s... up to the max delay
  */
 const getReconnectDelay = (attempt: number): number => {
-  const expDelay = Math.pow(RECONNECT_INITIAL_DELAY_MS * RECONNECT_BACKOFF_FACTOR, attempt)
+  const expDelay = RECONNECT_INITIAL_DELAY_MS * Math.pow(RECONNECT_BACKOFF_FACTOR, attempt)
   const delay = Math.min(expDelay, RECONNECT_MAX_DELAY_MS)
 
   /**
