@@ -1,3 +1,4 @@
+import "vue-sonner/style.css"
 import "@assets/index.css"
 
 import { createApp } from "vue"

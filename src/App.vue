@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { watch } from "vue"
 import { RouterView } from "vue-router"
+import { Toaster } from "vue-sonner"
 
 // Stores
 import { useWebSocketStore } from "@stores/index"
@@ -23,6 +24,8 @@ watch(webSocket.isConnected, () => {
 </script>
 
 <template>
+  <Toaster position="bottom-right" theme="dark" rich-colors />
+
   <SiteHeader />
 
   <PageWrapper>

@@ -4,6 +4,7 @@ body {
 }
 
 body {
+  position: relative;
   min-height: 100vh;
   background-color: var(--c-page-background);
   color: var(--c-page-foreground);
