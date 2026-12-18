@@ -1,0 +1,116 @@
+name: E2E tests
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Read by both the app build and the e2e tests
+  VITE_WS_ENDPOINT: ws://127.0.0.1:8080/ws
+
+jobs:
+  e2e:
+    name: Run E2E tests against the server
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Allows GITHUB_TOKEN to pull the server image from GHCR
+      packages: read
+
+    # Every run gets a fresh Postgres DB which is deleted when the job ends.
+    services:
+      postgres:
+        image: postgres:18
+        # The DB cannot be reached from outside of its container and it only holds test data,
+        # so having the credentials here won't do any harm.
+        #
+        # Obviously, don't do this for production (LOL). Use Github secrets instead.
+        env:
+          POSTGRES_DB: brainwaves
+          POSTGRES_USER: brainwaves
+          POSTGRES_PASSWORD: brainwaves
+        # Github waits for the health check to pass before running any step
+        options: >-
+          --health-cmd "pg_isready -U brainwaves -d brainwaves"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v7
+
+      ### SERVER
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Services all start at once.
+      #
+      # If the DB can't be reached, the server exits. Steps only run when Postgres is healthy.
+      # It joins the Postgres service's network where the DB is reachable as `postgres`.
+      - name: Start the server
+        run: |
+          docker run -d --name server \
+            --network ${{ job.services.postgres.network }} \
+            -p 8080:8080 \
+            -e DATABASE_URL=jdbc:postgresql://postgres:5432/brainwaves \
+            -e DATABASE_USER=brainwaves \
+            -e DATABASE_PASSWORD=brainwaves \
+            -e ALLOWED_ORIGINS=http://localhost:4173 \
+            ghcr.io/wolfpilot/brain-waves-server:latest
+
+      # The JVM needs a few seconds to start, so retry once per second, for up to 30 seconds
+      - name: Wait for the server
+        run: |
+          curl --silent --fail \
+            --retry 30 \
+            --retry-all-errors \
+            --retry-delay 1 \
+            http://localhost:8080/health
+
+      ### CLIENT
+
+      # Installs the pnpm version set in package.json
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the app
+        run: pnpm build-only
+
+      # Github sets CI=true so Playwright serves the build on :4173
+      - name: Run E2E tests
+        run: pnpm test-e2e
+
+      ### DEBUGGING
+
+      - name: Show server logs
+        if: failure()
+        run: docker logs server
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
