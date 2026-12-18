@@ -1,5 +1,6 @@
 import { ref, watch, onUnmounted } from "vue"
 import { createEventHook, createSharedComposable, useOnline } from "@vueuse/core"
+import { toast } from "vue-sonner"
 
 // Types
 import {
@@ -64,7 +65,7 @@ const useWebSocket = () => {
   const handleServerMessage = (msg: ServerMessage) => {
     switch (msg.type) {
       case SERVER_MESSAGE_TYPES.canvasSnapshot:
-        console.log("Received canvas snapshot:", msg.nodes)
+        toast.success("Sync successful")
 
         pendingRequests.delete(msg.requestId)
         snapshotHook.trigger(msg)
@@ -76,6 +77,8 @@ const useWebSocket = () => {
       case SERVER_MESSAGE_TYPES.error:
         if (!msg.requestId) {
           console.error(`Server could not read a message: ${msg.message}`)
+          toast.error("Oops, something went wrong!")
+
           break
         }
 
@@ -85,6 +88,8 @@ const useWebSocket = () => {
 
         if (request) {
           console.error(`Request failed: ${msg.message}`, request)
+          toast.error("Oops, something went wrong!")
+
           requestErrorHook.trigger({ error: msg, request })
         }
 
