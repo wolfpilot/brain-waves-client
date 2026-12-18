@@ -68,6 +68,20 @@ const useCanvasSync = () => {
     engineStore.replaceNodes(msg.nodes.map((dto) => CanvasNode.fromDTO(dto)))
   })
 
+  webSocket.onRequestError(({ error, request }) => {
+    switch (request.type) {
+      case CLIENT_MESSAGE_TYPES.nodeUpsert:
+      case CLIENT_MESSAGE_TYPES.nodeDelete:
+        console.error(`Could not save change: ${error.message}`)
+        getSnapshot()
+
+        break
+      case CLIENT_MESSAGE_TYPES.canvasLoad:
+        console.error(`Could not load canvas: ${error.message}`)
+        break
+    }
+  })
+
   // API
   const loadCanvas = (id: string) => {
     canvasId.value = id

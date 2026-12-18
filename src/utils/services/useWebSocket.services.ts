@@ -8,6 +8,7 @@ import {
   type ClientMessage,
   type ServerCanvasSnapshotMsg,
   type ServerMessage,
+  type FailedRequest,
 } from "@ts/websockets.types"
 
 // Config
@@ -56,8 +57,9 @@ const useWebSocket = () => {
 
   // Requests sent to the server that are still waiting for an `ack` or `error`
   const pendingRequests = new Map<string, ClientMessage>()
-  // Watch for incoming server snapshot messages
+
   const snapshotHook = createEventHook<ServerCanvasSnapshotMsg>()
+  const requestErrorHook = createEventHook<FailedRequest>()
 
   const handleServerMessage = (msg: ServerMessage) => {
     switch (msg.type) {
@@ -77,8 +79,15 @@ const useWebSocket = () => {
           break
         }
 
-        console.error(`Request failed: ${msg.message}`, pendingRequests.get(msg.requestId))
+        const request = pendingRequests.get(msg.requestId)
+
         pendingRequests.delete(msg.requestId)
+
+        if (request) {
+          console.error(`Request failed: ${msg.message}`, request)
+          requestErrorHook.trigger({ error: msg, request })
+        }
+
         break
       default:
         assertExhaustiveGuard(msg)
@@ -213,6 +222,7 @@ const useWebSocket = () => {
     disconnect,
     send,
     onSnapshot: snapshotHook.on,
+    onRequestError: requestErrorHook.on,
   }
 }
 
