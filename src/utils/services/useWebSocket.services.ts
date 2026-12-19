@@ -53,6 +53,7 @@ const useWebSocket = () => {
   let allowReconnect: boolean = true
   let reconnectAttempts: number = 0
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+  let hasNotifiedConnectionIssue: boolean = false
 
   const isOnline = useOnline()
 
@@ -62,10 +63,48 @@ const useWebSocket = () => {
   const snapshotHook = createEventHook<ServerCanvasSnapshotMsg>()
   const requestErrorHook = createEventHook<FailedRequest>()
 
+  // Notifications
+
+  const notifyReconnecting = () => {
+    if (hasNotifiedConnectionIssue) return
+
+    hasNotifiedConnectionIssue = true
+
+    toast.info("Connection lost. Reconnecting...")
+  }
+
+  const notifyOffline = () => {
+    hasNotifiedConnectionIssue = true
+
+    toast.warning("You appear to be offline. Please reconnect or your changes will not be saved.")
+  }
+
+  const notifyUnavailable = () => {
+    hasNotifiedConnectionIssue = true
+
+    toast.error("Server unavailable. Please try again or come back later.", {
+      duration: Infinity,
+      action: {
+        label: "Retry",
+        onClick: () => resetAndReconnect(),
+      },
+    })
+  }
+
+  const notifyReconnected = () => {
+    if (!hasNotifiedConnectionIssue) return
+
+    hasNotifiedConnectionIssue = false
+
+    toast.success("Reconnected")
+  }
+
+  // Handlers
+
   const handleServerMessage = (msg: ServerMessage) => {
     switch (msg.type) {
       case SERVER_MESSAGE_TYPES.canvasSnapshot:
-        toast.success("Sync successful")
+        console.log("Received canvas snapshot:", msg.nodes)
 
         pendingRequests.delete(msg.requestId)
         snapshotHook.trigger(msg)
@@ -76,9 +115,8 @@ const useWebSocket = () => {
         break
       case SERVER_MESSAGE_TYPES.error:
         if (!msg.requestId) {
+          // A client bug the user can't act on, so no toast
           console.error(`Server could not read a message: ${msg.message}`)
-          toast.error("Oops, something went wrong!")
-
           break
         }
 
@@ -88,8 +126,8 @@ const useWebSocket = () => {
 
         if (request) {
           console.error(`Request failed: ${msg.message}`, request)
-          toast.error("Oops, something went wrong!")
 
+          // Listeners know what the request meant, so they tell the user
           requestErrorHook.trigger({ error: msg, request })
         }
 
@@ -130,9 +168,13 @@ const useWebSocket = () => {
 
     console.log("WebSocket connection closed.")
 
-    if (allowReconnect) {
-      reconnect()
+    if (!allowReconnect) return
+
+    if (isOnline.value) {
+      notifyReconnecting()
     }
+
+    reconnect()
   }
 
   // API
@@ -153,6 +195,7 @@ const useWebSocket = () => {
       reconnectAttempts = 0
 
       console.log("WebSocket connection opened.")
+      notifyReconnected()
     }
 
     ws.value.onclose = handleOnClose
@@ -166,6 +209,11 @@ const useWebSocket = () => {
   const reconnect = (): void => {
     if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
       console.error("Max number of reconnection attempts reached.")
+
+      if (isOnline.value) {
+        notifyUnavailable()
+      }
+
       return
     }
 
@@ -174,6 +222,14 @@ const useWebSocket = () => {
 
       connect()
     }, getReconnectDelay(reconnectAttempts))
+  }
+
+  // Reconnect right away with a fresh backoff, even if previous attempts already gave up
+  const resetAndReconnect = (): void => {
+    clearTimeout(reconnectTimer)
+    reconnectAttempts = 0
+
+    connect()
   }
 
   const disconnect = (): void => {
@@ -192,7 +248,11 @@ const useWebSocket = () => {
 
   const send = (msg: ClientMessage): void => {
     if (!isConnected.value || !ws.value) {
-      console.warn("Cannot send message, WebSocket is not connected.")
+      console.warn("Cannot send message, WebSocket is not connected.", msg)
+
+      // The change only exists locally and will be lost on the next snapshot
+      toast.warning("Not connected: your change could not be saved.")
+
       return
     }
 
@@ -203,17 +263,20 @@ const useWebSocket = () => {
 
   // Listeners
   watch(isOnline, (online) => {
-    if (!online || !allowReconnect || isConnected.value) return
+    if (!allowReconnect) return
 
-    /**
-     * Network connection resumed.
-     *
-     * Reset reconnection backoff, even if previous attempts already gave up.
-     */
-    clearTimeout(reconnectTimer)
-    reconnectAttempts = 0
+    if (!online) {
+      notifyOffline()
+      return
+    }
 
-    connect()
+    // The socket may survive a short network drop, so there's nothing to reconnect
+    if (isConnected.value) {
+      notifyReconnected()
+      return
+    }
+
+    resetAndReconnect()
   })
 
   // Cleanup
