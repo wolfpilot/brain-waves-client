@@ -304,6 +304,7 @@ class EngineImpl implements Engine {
 
     this.#engineStore.addQuadTreeNode(this.#engineStore.newNodeId, newNode as CanvasNode)
     this.#engineStore.setHoveredNodeId(this.#engineStore.newNodeId)
+    this.#engineStore.setSelectedNodeId(this.#engineStore.newNodeId)
     this.#engineStore.setNewNodeId(null)
     this.#canvasStore.resetActiveTool()
 
