@@ -80,17 +80,16 @@ class EngineImpl implements Engine {
   #handleOnMouseButtonsChange = (state: IoStore["activeMouseButtons"]) => {
     if (!this.#canvasStore.activeTool) return
 
-    // Drop the dragged node as soon as the left button is released
-    if (!state.get("left") && this.#engineStore.draggedNodeId) {
-      this.#endNodeDrag()
-    }
-
     switch (true) {
       case state.get("left"):
         this.#handleOnLeftClick()
         break
       default:
         break
+    }
+
+    if (!state.get("left") && this.#engineStore.draggedNodeId) {
+      this.#endNodeDrag()
     }
   }
 
