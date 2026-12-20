@@ -1,5 +1,6 @@
 import { createSharedComposable } from "@vueuse/core"
 import { ref, watch } from "vue"
+import { toast } from "vue-sonner"
 import { v4 as uuidv4 } from "uuid"
 
 // Stores
@@ -34,6 +35,7 @@ const useCanvasSync = () => {
 
     if (!dto) {
       console.error("Could not map to Canvas node DTO.")
+      toast.error("Could not save node.")
       return
     }
 
@@ -47,6 +49,7 @@ const useCanvasSync = () => {
   const deleteNode = (nodeId: string) => {
     if (!nodeId) {
       console.error("Could not delete Canvas node. Reason: missing node ID.")
+      toast.error("Could not delete node.")
       return
     }
 
@@ -66,6 +69,24 @@ const useCanvasSync = () => {
 
   webSocket.onSnapshot((msg) => {
     engineStore.replaceNodes(msg.nodes.map((dto) => CanvasNode.fromDTO(dto)))
+  })
+
+  webSocket.onRequestError(({ error, request }) => {
+    switch (request.type) {
+      case CLIENT_MESSAGE_TYPES.nodeUpsert:
+      case CLIENT_MESSAGE_TYPES.nodeDelete:
+        console.error(`Could not save change: ${error.message}`)
+        toast.error("Could not save changes, reloading canvas...")
+
+        getSnapshot()
+
+        break
+      case CLIENT_MESSAGE_TYPES.canvasLoad:
+        console.error(`Could not load canvas: ${error.message}`)
+        toast.error("Could not load canvas, please refresh or try again later.")
+
+        break
+    }
   })
 
   // API

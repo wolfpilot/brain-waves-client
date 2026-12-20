@@ -78,6 +78,12 @@ export interface ServerErrorMsg {
 
 export type ServerMessage = ServerCanvasSnapshotMsg | ServerAckMsg | ServerErrorMsg
 
+// CLIENT-SIDE ONLY
+export interface FailedRequest {
+  request: ClientMessage
+  error: ServerErrorMsg
+}
+
 // Typeguards
 export const isServerMessage = (val: unknown): val is ServerMessage =>
   typeof val === "object" &&

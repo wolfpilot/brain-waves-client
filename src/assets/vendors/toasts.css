@@ -1,0 +1,8 @@
+:root [data-sonner-toaster][data-sonner-theme="dark"] {
+  --info-bg: #222835;
+  --success-bg: #1e2f24;
+  --warning-bg: #3a3120;
+  --error-bg: #482527;
+
+  bottom: calc(var(--size-siteFooterHeight) + 24px);
+}

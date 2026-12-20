@@ -218,6 +218,9 @@ importers:
       vue-socket.io-extended:
         specifier: ^4.2.0
         version: 4.2.0
+      vue-sonner:
+        specifier: ^2.1.0
+        version: 2.1.0
     devDependencies:
       '@playwright/test':
         specifier: ^1.65.1
@@ -2455,6 +2458,20 @@ packages:
   vue-socket.io@3.0.10:
     resolution: {integrity: sha512-XGYjD30Q9xAeHpBnp2SU+ljEe59qpGKaAQe4VOO9ezuly09MlzrT2ZZPJu3BVFpQwKdjQDz1I2fV9r4YjlZDCA==}
 
+  vue-sonner@2.1.0:
+    resolution: {integrity: sha512-zGIi3tacP8XUFuhBCyUFjDGTFwn/RG7IYV640Fe6f0W8UrnqlZK8lh0zA1hWOBqyi6iGu7WSvE2xSA0nLRdCAg==}
+    peerDependencies:
+      '@nuxt/kit': ^4.0.3 || ^5.0.0-0
+      '@nuxt/schema': ^4.0.3 || ^5.0.0-0
+      nuxt: ^4.0.3 || ^5.0.0-0
+    peerDependenciesMeta:
+      '@nuxt/kit':
+        optional: true
+      '@nuxt/schema':
+        optional: true
+      nuxt:
+        optional: true
+
   vue-tsc@3.3.14:
     resolution: {integrity: sha512-URAu2H9AuMZMg9GCgnqbaHHHd8pBZRAwNV2e2yYS8VDsoTVXHiOSo663OS6DkEvauQ2yixn5TPFJ9WV9QIspkA==}
     hasBin: true
@@ -4651,6 +4668,8 @@ snapshots:
       - bufferutil
       - supports-color
       - utf-8-validate
+
+  vue-sonner@2.1.0: {}
 
   vue-tsc@3.3.14(typescript@6.0.3):
     dependencies:
