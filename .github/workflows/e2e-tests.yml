@@ -1,24 +1,16 @@
 name: E2E tests
 
+# Called by ci.yml
 on:
-  push:
-    branches:
-      - master
-  pull_request:
-  workflow_dispatch:
-
-env:
-  # Read by both the app build and the e2e tests
-  VITE_WS_ENDPOINT: ws://127.0.0.1:8080/ws
+  workflow_call:
 
 jobs:
   e2e:
     name: Run E2E tests against the server
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      # Allows GITHUB_TOKEN to pull the server image from GHCR
-      packages: read
+    env:
+      # Read by both the app build and the e2e tests
+      VITE_WS_ENDPOINT: ws://127.0.0.1:8080/ws
 
     # Every run gets a fresh Postgres DB which is deleted when the job ends.
     services:
@@ -78,7 +70,7 @@ jobs:
 
       ### CLIENT
 
-      # Installs the pnpm version set in package.json
+      # Install the pnpm version set in package.json
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
 
