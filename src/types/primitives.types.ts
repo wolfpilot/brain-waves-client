@@ -14,7 +14,7 @@ export interface PrimitiveBase {
   select: (val: boolean) => void
   draw: () => void
   updateScale: () => void
-  updatePosition: () => void
+  updatePosition: (offset?: Coords) => void
 }
 
 export type Primitives = RectanglePrimitive | CirclePrimitive

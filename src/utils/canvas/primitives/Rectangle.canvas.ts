@@ -110,28 +110,34 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     this.scaledHeight = formatToDecimal(this.height * this.#canvasStore.zoomScale)
   }
 
-  public updatePosition = () => {
+  public updatePosition = (offset: Coords = { x: 0, y: 0 }) => {
     if (!this.#canvasStore.gridSize || !this.#ioStore.mousePosOffset) {
       return
     }
 
+    // Optionally offset the position, e.g. to keep the distance to where a dragged node was grabbed
+    const target = {
+      x: this.#ioStore.mousePosOffset.x + offset.x,
+      y: this.#ioStore.mousePosOffset.y + offset.y,
+    }
+
     const newX =
       // Check if outside left bounds
-      this.#ioStore.mousePosOffset.x < (-this.#canvasStore.gridSize.width + this.width) / 2
+      target.x < (-this.#canvasStore.gridSize.width + this.width) / 2
         ? (-this.#canvasStore.gridSize.width + this.width) / 2
         : // or if outside right bounds
-          this.#ioStore.mousePosOffset.x > (this.#canvasStore.gridSize.width - this.width) / 2
+          target.x > (this.#canvasStore.gridSize.width - this.width) / 2
           ? (this.#canvasStore.gridSize.width - this.width) / 2
-          : this.#ioStore.mousePosOffset.x
+          : target.x
 
     const newY =
       // Check if outside top bounds
-      this.#ioStore.mousePosOffset.y < (-this.#canvasStore.gridSize.height + this.height) / 2
+      target.y < (-this.#canvasStore.gridSize.height + this.height) / 2
         ? (-this.#canvasStore.gridSize.height + this.height) / 2
         : // or if outside bottom bounds
-          this.#ioStore.mousePosOffset.y > (this.#canvasStore.gridSize.height - this.height) / 2
+          target.y > (this.#canvasStore.gridSize.height - this.height) / 2
           ? (this.#canvasStore.gridSize.height - this.height) / 2
-          : this.#ioStore.mousePosOffset.y
+          : target.y
 
     this.pos = {
       x: newX,

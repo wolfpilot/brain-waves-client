@@ -130,7 +130,7 @@ class EngineImpl implements Engine {
 
     // The dragged node stays under the pointer, so there is no need to check for hovering
     if (this.#engineStore.draggedNodeId) {
-      this.#updateDraggedNode(pos)
+      this.#updateDraggedNode()
       return
     }
 
@@ -251,7 +251,7 @@ class EngineImpl implements Engine {
     this.#engineStore.setHoveredNodeId(hoveredNodeId)
   }
 
-  #updateDraggedNode = (pos: Coords) => {
+  #updateDraggedNode = () => {
     if (!this.#engineStore.draggedNodeId || !this.#nodeDragOffset) return
 
     const node = this.#engineStore.nodes.get(this.#engineStore.draggedNodeId)
@@ -259,10 +259,7 @@ class EngineImpl implements Engine {
     if (!node) return
 
     // Keep the same distance between the pointer and the node as when it was grabbed
-    node.updatePosition({
-      x: pos.x + this.#nodeDragOffset.x,
-      y: pos.y + this.#nodeDragOffset.y,
-    })
+    node.updatePositionWithOffset(this.#nodeDragOffset)
 
     this.#render()
   }

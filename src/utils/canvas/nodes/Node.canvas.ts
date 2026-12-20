@@ -26,7 +26,7 @@ export interface CanvasNode {
   updateIsHovered: (val: boolean) => void
   updateIsSelected: (val: boolean) => void
   updateZIndex: (val: number) => void
-  updatePosition: (val: Coords) => void
+  updatePositionWithOffset: (offset: Coords) => void
   toDTO: () => NodeDTO | null
 }
 
@@ -115,8 +115,8 @@ class CanvasNodeImpl implements CanvasNode {
     this.zIndex = val
   }
 
-  public updatePosition = (val: Coords) => {
-    this.primitive.pos = val
+  public updatePositionWithOffset = (offset: Coords) => {
+    this.primitive.updatePosition(offset)
   }
 
   public toDTO = (): NodeDTO | null => {

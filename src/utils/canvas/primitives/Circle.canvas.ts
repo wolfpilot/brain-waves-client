@@ -89,28 +89,34 @@ class CirclePrimitiveImpl implements CirclePrimitive {
     this.scaledRadius = formatToDecimal(this.radius * this.#canvasStore.zoomScale)
   }
 
-  public updatePosition = () => {
+  public updatePosition = (offset: Coords = { x: 0, y: 0 }) => {
     if (!this.#canvasStore.gridSize || !this.#ioStore.mousePosOffset) {
       return
     }
 
+    // Optionally offset the position, e.g. to keep the distance to where a dragged node was grabbed
+    const target = {
+      x: this.#ioStore.mousePosOffset.x + offset.x,
+      y: this.#ioStore.mousePosOffset.y + offset.y,
+    }
+
     const newX =
       // Check if outside left bounds
-      this.#ioStore.mousePosOffset.x < -this.#canvasStore.gridSize.width / 2 + this.radius
+      target.x < -this.#canvasStore.gridSize.width / 2 + this.radius
         ? -this.#canvasStore.gridSize.width / 2 + this.radius
         : // or if outside right bounds
-          this.#ioStore.mousePosOffset.x > this.#canvasStore.gridSize.width / 2 - this.radius
+          target.x > this.#canvasStore.gridSize.width / 2 - this.radius
           ? this.#canvasStore.gridSize.width / 2 - this.radius
-          : this.#ioStore.mousePosOffset.x
+          : target.x
 
     const newY =
       // Check if outside top bounds
-      this.#ioStore.mousePosOffset.y < -this.#canvasStore.gridSize.height / 2 + this.radius
+      target.y < -this.#canvasStore.gridSize.height / 2 + this.radius
         ? -this.#canvasStore.gridSize.height / 2 + this.radius
         : // or if outside bottom bounds
-          this.#ioStore.mousePosOffset.y > this.#canvasStore.gridSize.height / 2 - this.radius
+          target.y > this.#canvasStore.gridSize.height / 2 - this.radius
           ? this.#canvasStore.gridSize.height / 2 - this.radius
-          : this.#ioStore.mousePosOffset.y
+          : target.y
 
     this.pos = {
       x: newX,
