@@ -1,4 +1,5 @@
 // Types
+import type { Coords } from "@ts/math.types"
 import type { Primitives, PrimitiveType, PrimitiveMode } from "@ts/primitives.types"
 import type { NodeDTO } from "@ts/websockets.types"
 
@@ -25,6 +26,7 @@ export interface CanvasNode {
   updateIsHovered: (val: boolean) => void
   updateIsSelected: (val: boolean) => void
   updateZIndex: (val: number) => void
+  updatePosition: (val: Coords) => void
   toDTO: () => NodeDTO | null
 }
 
@@ -111,6 +113,10 @@ class CanvasNodeImpl implements CanvasNode {
 
   public updateZIndex = (val: number) => {
     this.zIndex = val
+  }
+
+  public updatePosition = (val: Coords) => {
+    this.primitive.pos = val
   }
 
   public toDTO = (): NodeDTO | null => {
