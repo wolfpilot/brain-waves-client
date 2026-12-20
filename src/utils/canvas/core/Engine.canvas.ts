@@ -384,6 +384,8 @@ class EngineImpl implements Engine {
     if (this.#ioStore.mousePosOffset) {
       this.#updateHoveredNode(this.#ioStore.mousePosOffset)
     }
+
+    this.#canvasSync.saveNode(node as CanvasNode)
   }
 
   #render = () => {
