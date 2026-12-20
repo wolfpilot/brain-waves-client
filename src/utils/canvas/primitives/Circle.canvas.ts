@@ -71,12 +71,12 @@ class CirclePrimitiveImpl implements CirclePrimitive {
     this.#updateStyles("placed")
   }
 
-  public hover = (val: boolean) => {
-    this.#updateStyles(val ? "hover" : "placed")
+  public hover = (isHovered: boolean) => {
+    this.#updateStyles(isHovered ? "hover" : "placed")
   }
 
-  public select = (val: boolean) => {
-    this.isSelected = val
+  public select = (isSelected: boolean) => {
+    this.isSelected = isSelected
   }
 
   public updateScale = () => {
