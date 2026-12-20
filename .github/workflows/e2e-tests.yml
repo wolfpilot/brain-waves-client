@@ -7,17 +7,16 @@ on:
   pull_request:
   workflow_dispatch:
 
-env:
-  # Read by both the app build and the e2e tests
-  VITE_WS_ENDPOINT: ws://127.0.0.1:8080/ws
-
 jobs:
   e2e:
     name: Run E2E tests against the server
     runs-on: ubuntu-latest
+    env:
+      # Read by both the app build and the e2e tests
+      VITE_WS_ENDPOINT: ws://127.0.0.1:8080/ws
     permissions:
       contents: read
-      # Allows GITHUB_TOKEN to pull the server image from GHCR
+      # Allow GITHUB_TOKEN to pull the server image from GHCR
       packages: read
 
     # Every run gets a fresh Postgres DB which is deleted when the job ends.
@@ -78,7 +77,7 @@ jobs:
 
       ### CLIENT
 
-      # Installs the pnpm version set in package.json
+      # Install the pnpm version set in package.json
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
 
@@ -114,3 +113,45 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Vercel's auto-deploy to master is disabled (see vercel.json) to give more control over the CI.
+  # Deploys only happen if E2E tests pass. Failed jobs block deployments, but can be retried.
+  deploy:
+    name: Deploy to production
+    needs: e2e
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment: production
+    # Prevent running two PRD deployments simultaneously
+    concurrency:
+      group: production-deploy
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v7
+
+      # Install the pnpm version set in package.json
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      # Fetch project settings and PRD env vars from Vercel
+      - name: Pull Vercel config
+        run: pnpm dlx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build the app
+        run: pnpm dlx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      # Upload build from the previous step instead of building again on Vercel
+      - name: Deploy to Vercel
+        run: pnpm dlx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
