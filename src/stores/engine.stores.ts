@@ -27,6 +27,7 @@ export const useEngineStore = defineStore("engine", () => {
     newNodeId: <string | null>null,
     hoveredNodeId: <string | null>null,
     selectedNodeId: <string | null>null,
+    draggedNodeId: <string | null>null,
     nextZIndex: 0,
     quadtree: createQuadTree(),
   })
@@ -44,6 +45,9 @@ export const useEngineStore = defineStore("engine", () => {
     },
     setSelectedNodeId(val: string | null) {
       state.selectedNodeId = val
+    },
+    setDraggedNodeId(val: string | null) {
+      state.draggedNodeId = val
     },
     setNewNodeId(val: string | null) {
       state.newNodeId = val

@@ -35,6 +35,7 @@ class EngineImpl implements Engine {
   #gui: GUI
   #debugger: Debugger
   #canvasSync: UseCanvasSyncType
+  #nodeDragOffset: Coords | null
 
   constructor() {
     this.#engineStore = useEngineStore()
@@ -46,6 +47,8 @@ class EngineImpl implements Engine {
     this.#debugger = new Debugger()
 
     this.#canvasSync = useCanvasSync()
+
+    this.#nodeDragOffset = null
   }
 
   public init = async () => {
@@ -84,6 +87,10 @@ class EngineImpl implements Engine {
       default:
         break
     }
+
+    if (!state.get("left") && this.#engineStore.draggedNodeId) {
+      this.#endNodeDrag()
+    }
   }
 
   #handleOnKeysChange = (state: IoStore["activeKeys"]) => {
@@ -106,6 +113,7 @@ class EngineImpl implements Engine {
       case "Select":
         // Select the topmost hovered node, or deselect when clicking on empty space
         this.#engineStore.setSelectedNodeId(this.#engineStore.hoveredNodeId)
+        this.#startNodeDrag()
         break
       case "Rectangle":
       case "Circle":
@@ -119,6 +127,12 @@ class EngineImpl implements Engine {
 
   #handleOnMousePosOffsetChange = (pos: Coords | null) => {
     if (!pos) return
+
+    // The dragged node stays under the pointer, so there is no need to check for hovering
+    if (this.#engineStore.draggedNodeId) {
+      this.#updateDraggedNode()
+      return
+    }
 
     if (this.#canvasStore.activeTool === "Select") {
       this.#updateHoveredNode(pos)
@@ -237,6 +251,19 @@ class EngineImpl implements Engine {
     this.#engineStore.setHoveredNodeId(hoveredNodeId)
   }
 
+  #updateDraggedNode = () => {
+    if (!this.#engineStore.draggedNodeId || !this.#nodeDragOffset) return
+
+    const node = this.#engineStore.nodes.get(this.#engineStore.draggedNodeId)
+
+    if (!node) return
+
+    // Keep the same distance between the pointer and the node as when it was grabbed
+    node.updatePositionWithOffset(this.#nodeDragOffset)
+
+    this.#render()
+  }
+
   #deleteSelectedNode = () => {
     const nodeId = this.#engineStore.selectedNodeId
 
@@ -274,6 +301,7 @@ class EngineImpl implements Engine {
 
     this.#engineStore.addQuadTreeNode(this.#engineStore.newNodeId, newNode as CanvasNode)
     this.#engineStore.setHoveredNodeId(this.#engineStore.newNodeId)
+    this.#engineStore.setSelectedNodeId(this.#engineStore.newNodeId)
     this.#engineStore.setNewNodeId(null)
     this.#canvasStore.resetActiveTool()
 
@@ -315,6 +343,46 @@ class EngineImpl implements Engine {
       this.#canvasStore.canvasSize.width,
       this.#canvasStore.canvasSize.height,
     )
+  }
+
+  #startNodeDrag = () => {
+    const nodeId = this.#engineStore.hoveredNodeId
+    const mousePos = this.#ioStore.mousePosOffset
+
+    if (!nodeId || !mousePos) return
+
+    const node = this.#engineStore.nodes.get(nodeId)
+
+    if (!node?.primitive.pos) return
+
+    this.#engineStore.setDraggedNodeId(nodeId)
+
+    this.#nodeDragOffset = {
+      x: node.primitive.pos.x - mousePos.x,
+      y: node.primitive.pos.y - mousePos.y,
+    }
+  }
+
+  #endNodeDrag = () => {
+    const nodeId = this.#engineStore.draggedNodeId
+
+    this.#engineStore.setDraggedNodeId(null)
+    this.#nodeDragOffset = null
+
+    if (!nodeId) return
+
+    const node = this.#engineStore.nodes.get(nodeId)
+
+    if (!node) return
+
+    // Move the node to its new quadrant so it can be hovered again at its new position
+    this.#engineStore.updateQuadTreeNode(nodeId, node as CanvasNode)
+
+    if (this.#ioStore.mousePosOffset) {
+      this.#updateHoveredNode(this.#ioStore.mousePosOffset)
+    }
+
+    this.#canvasSync.saveNode(node as CanvasNode)
   }
 
   #render = () => {
