@@ -110,16 +110,10 @@ class CanvasNodeImpl implements CanvasNode {
   }
 
   public updateIsHovered = (val: boolean) => {
-    if (this.mode === "placed") {
-      this.primitive.hover(val)
-    }
-
     this.isHovered = val
   }
 
   public updateIsSelected = (val: boolean) => {
-    this.primitive.select(val)
-
     this.isSelected = val
   }
 
