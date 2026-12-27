@@ -1,7 +1,13 @@
+// Stores
+import { type CanvasStore, useCanvasStore } from "@stores/canvas.stores"
+
 // Types
 import type { Coords } from "@ts/math.types"
 import type { Primitives, PrimitiveType, PrimitiveMode } from "@ts/primitives.types"
 import type { NodeDTO } from "@ts/websockets.types"
+
+// Configs
+import { nodeConfig as cfg } from "./config"
 
 // Utils
 import { generatePrimitive, getPrimitiveSize, setPrimitiveSize } from "./utils/primitiveHelpers"
@@ -41,6 +47,7 @@ class CanvasNodeImpl implements CanvasNode {
   isHovered: boolean
   isSelected: boolean
   zIndex: number | null
+  #canvasStore: CanvasStore
 
   constructor({ id, type }: Props) {
     this.id = id
@@ -50,6 +57,7 @@ class CanvasNodeImpl implements CanvasNode {
     this.isHovered = false
     this.isSelected = false
     this.zIndex = null
+    this.#canvasStore = useCanvasStore()
   }
 
   public static fromDTO(dto: NodeDTO): CanvasNodeImpl {
@@ -87,6 +95,10 @@ class CanvasNodeImpl implements CanvasNode {
     }
 
     this.primitive.draw()
+
+    if (this.mode === "placed" && (this.isHovered || this.isSelected)) {
+      this.#drawOutline()
+    }
   }
 
   public updateMode = (mode: PrimitiveMode) => {
@@ -133,6 +145,42 @@ class CanvasNodeImpl implements CanvasNode {
       y: pos.y,
       ...size,
     }
+  }
+
+  /**
+   * Draw a rectangle around the shape's bounds, whichever its type
+   */
+  #drawOutline = () => {
+    const { ctx, cssVars, zoomScale } = this.#canvasStore
+
+    if (!ctx || !cssVars || !this.primitive.pos) return
+
+    const size = getPrimitiveSize(this.primitive)
+    const color = cssVars.get(cfg.outline.colorVar)
+
+    if (!size || !color) return
+
+    const lineWidth =
+      this.isHovered && this.isSelected ? cfg.outline.activeLineWidth : cfg.outline.lineWidth
+
+    // Undo the zoom so the outline looks the same at every zoom level
+    const spacing = cfg.outline.spacing / zoomScale
+
+    ctx.save()
+
+    ctx.strokeStyle = color as string
+    ctx.lineWidth = lineWidth / zoomScale
+    ctx.setLineDash([])
+    ctx.beginPath()
+    ctx.rect(
+      this.primitive.pos.x - size.width / 2 - spacing / 2,
+      this.primitive.pos.y - size.height / 2 - spacing / 2,
+      size.width + spacing,
+      size.height + spacing,
+    )
+    ctx.stroke()
+
+    ctx.restore()
   }
 
   #setup = () => {
