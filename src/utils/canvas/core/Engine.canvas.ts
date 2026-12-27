@@ -149,8 +149,6 @@ class EngineImpl implements Engine {
           break
         case "placed":
           break
-        case "hover":
-          break
         default:
           assertExhaustiveGuard(newNode.mode)
           break

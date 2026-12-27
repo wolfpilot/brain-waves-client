@@ -30,8 +30,6 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
   fillColor: string | null
   borderColor: string | null
   borderRadius: number | null
-  selectedBorderColor: string | null
-  isSelected: boolean
   scaledPos: Coords | null
   scaledWidth: number | null
   scaledHeight: number | null
@@ -46,8 +44,6 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     this.fillColor = null
     this.borderColor = null
     this.borderRadius = null
-    this.selectedBorderColor = null
-    this.isSelected = false
     this.scaledPos = null
     this.scaledWidth = null
     this.scaledHeight = null
@@ -64,14 +60,6 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     this.#updateStyles("placed")
   }
 
-  public hover = (isHovered: boolean) => {
-    this.#updateStyles(isHovered ? "hover" : "placed")
-  }
-
-  public select = (isSelected: boolean) => {
-    this.isSelected = isSelected
-  }
-
   public draw = () => {
     if (
       !this.#canvasStore.ctx ||
@@ -84,9 +72,7 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
     }
 
     this.#canvasStore.ctx.fillStyle = this.fillColor
-    this.#canvasStore.ctx.strokeStyle =
-      this.isSelected && this.selectedBorderColor ? this.selectedBorderColor : this.borderColor
-    this.#canvasStore.ctx.setLineDash(this.isSelected ? config.nodes.selected.borderDash : [])
+    this.#canvasStore.ctx.strokeStyle = this.borderColor
     this.#canvasStore.ctx.beginPath()
     this.#canvasStore.ctx.roundRect(
       this.pos.x - this.width / 2,
@@ -170,22 +156,11 @@ class RectanglePrimitiveImpl implements RectanglePrimitive {
       case "placed": {
         const cssFillColor = this.#canvasStore.cssVars.get("--c-node-fill")
         const cssBorderColor = this.#canvasStore.cssVars.get("--c-accent-4")
-        const cssSelectedBorderColor = this.#canvasStore.cssVars.get("--c-node-selected-border")
 
-        if (!cssFillColor || !cssBorderColor || !cssSelectedBorderColor) return
+        if (!cssFillColor || !cssBorderColor) return
 
         this.fillColor = cssFillColor as string
         this.borderColor = cssBorderColor as string
-        this.selectedBorderColor = cssSelectedBorderColor as string
-
-        break
-      }
-      case "hover": {
-        const cssFillColor = this.#canvasStore.cssVars.get("--c-node-hover-fill")
-
-        if (!cssFillColor) return
-
-        this.fillColor = cssFillColor as string
 
         break
       }
