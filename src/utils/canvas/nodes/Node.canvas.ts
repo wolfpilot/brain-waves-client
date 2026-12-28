@@ -2,7 +2,7 @@
 import { type CanvasStore, useCanvasStore } from "@stores/canvas.stores"
 
 // Types
-import type { Coords } from "@ts/math.types"
+import type { Bounds, Coords } from "@ts/math.types"
 import type { Primitives, PrimitiveType, PrimitiveMode } from "@ts/primitives.types"
 import type { NodeDTO } from "@ts/websockets.types"
 
@@ -146,22 +146,34 @@ class CanvasNodeImpl implements CanvasNode {
     }
   }
 
+  #getOutlineBounds = (): Bounds | null => {
+    const pos = this.primitive.pos
+    const size = getPrimitiveSize(this.primitive)
+
+    if (!pos || !size) return null
+
+    // Undo the zoom so the spacing looks the same at every zoom level
+    const spacing = cfg.outline.spacing / this.#canvasStore.zoomScale
+
+    return {
+      ...pos,
+      width: size.width + spacing,
+      height: size.height + spacing,
+    }
+  }
+
   #drawOutline = () => {
     const { ctx, cssVars, zoomScale } = this.#canvasStore
 
     if (!ctx || !cssVars) return
 
-    const pos = this.primitive.pos
-    const size = getPrimitiveSize(this.primitive)
+    const bounds = this.#getOutlineBounds()
     const strokeColor = cssVars.get(cfg.outline.strokeColor)
 
-    if (!pos || !size || !strokeColor) return
+    if (!bounds || !strokeColor) return
 
     const lineWidth =
       this.isHovered && this.isSelected ? cfg.outline.activeLineWidth : cfg.outline.lineWidth
-
-    // Undo the zoom so the outline looks the same at every zoom level
-    const spacing = cfg.outline.spacing / zoomScale
 
     ctx.save()
 
@@ -169,77 +181,44 @@ class CanvasNodeImpl implements CanvasNode {
     ctx.lineWidth = lineWidth / zoomScale
     ctx.setLineDash([])
     ctx.beginPath()
-    ctx.rect(
-      pos.x - size.width / 2 - spacing / 2,
-      pos.y - size.height / 2 - spacing / 2,
-      size.width + spacing,
-      size.height + spacing,
-    )
+    ctx.rect(bounds.x - bounds.width / 2, bounds.y - bounds.height / 2, bounds.width, bounds.height)
     ctx.stroke()
 
     ctx.restore()
   }
 
   #drawResizeHandles = () => {
-    const { ctx, cssVars } = this.#canvasStore
+    const { ctx, cssVars, zoomScale } = this.#canvasStore
 
     if (!ctx || !cssVars) return
 
-    const pos = this.primitive.pos
-    const size = getPrimitiveSize(this.primitive)
+    const bounds = this.#getOutlineBounds()
     const strokeColor = cssVars.get(cfg.handles.strokeColor)
     const fillColor = cssVars.get(cfg.handles.fillColor)
 
-    if (!pos || !size || !strokeColor || !fillColor) return
+    if (!bounds || !strokeColor || !fillColor) return
 
-    const cornerCoords = getBoundsCorners({
-      ...pos,
-      ...size,
-    })
+    // Undo the zoom so the handles look the same at every zoom level
+    const size = cfg.handles.size / zoomScale
+
+    ctx.save()
 
     ctx.strokeStyle = strokeColor as string
     ctx.fillStyle = fillColor as string
+    ctx.lineWidth = cfg.handles.lineWidth / zoomScale
+    ctx.setLineDash([])
 
-    for (const corner of Object.entries(cornerCoords)) {
-      const [placement, coords] = corner
+    const corners = Object.values(getBoundsCorners(bounds))
 
-      let handlePos: Coords = {
-        x: coords.x - cfg.handles.size / 2,
-        y: coords.y - cfg.handles.size / 2,
-      }
-
-      /** Drawing in clockwise direction */
-      switch (placement) {
-        case "topLeft":
-          handlePos = {
-            x: handlePos.x - cfg.outline.activeLineWidth,
-            y: handlePos.y - cfg.outline.activeLineWidth,
-          }
-          break
-        case "topRight":
-          handlePos = {
-            x: handlePos.x + cfg.outline.activeLineWidth,
-            y: handlePos.y - cfg.outline.activeLineWidth,
-          }
-          break
-        case "bottomRight":
-          handlePos = {
-            x: handlePos.x + cfg.outline.activeLineWidth,
-            y: handlePos.y + cfg.outline.activeLineWidth,
-          }
-          break
-        case "bottomLeft":
-          handlePos = {
-            x: handlePos.x - cfg.outline.activeLineWidth,
-            y: handlePos.y + cfg.outline.activeLineWidth,
-          }
-      }
-
+    // Centre each handle on a corner of the outline
+    for (const corner of corners) {
       ctx.beginPath()
-      ctx.rect(handlePos.x, handlePos.y, cfg.handles.size, cfg.handles.size)
+      ctx.rect(corner.x - size / 2, corner.y - size / 2, size, size)
       ctx.fill()
       ctx.stroke()
     }
+
+    ctx.restore()
   }
 
   #setup = () => {

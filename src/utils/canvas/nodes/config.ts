@@ -9,6 +9,7 @@ export const nodeConfig = {
   },
   handles: {
     size: 10,
+    lineWidth: 1,
     strokeColor: "--c-node-selected-border",
     fillColor: "--c-node-fill",
   },
