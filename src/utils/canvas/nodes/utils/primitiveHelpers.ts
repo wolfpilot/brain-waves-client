@@ -3,8 +3,8 @@ import type { Dimensions } from "@ts/math.types"
 import type { Primitives, PrimitiveType } from "@ts/primitives.types"
 
 // Utils
-import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 import { Rectangle, Circle } from "@utils/canvas/primitives"
+import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 
 export const generatePrimitive = (type: PrimitiveType): Primitives => {
   switch (type) {

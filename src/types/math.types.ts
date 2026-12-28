@@ -9,3 +9,5 @@ export interface Dimensions {
 }
 
 export type Bounds = Coords & Dimensions
+
+export type Corner = "topLeft" | "topRight" | "bottomRight" | "bottomLeft"

@@ -1,5 +1,5 @@
 // Types
-import type { Coords, Bounds } from "@ts/math.types"
+import type { Coords, Bounds, Corner } from "@ts/math.types"
 import type { Primitives } from "@ts/primitives.types"
 
 // Utils
@@ -72,5 +72,28 @@ export const isShapeWithinBoundaries = (
 
     default:
       assertExhaustiveGuard(type)
+  }
+}
+
+export const getBoundsCorners = (bounds: Bounds): Record<Corner, Coords> => {
+  const { x, y, width, height } = bounds
+
+  return {
+    topLeft: {
+      x: x - width / 2,
+      y: y - height / 2,
+    },
+    topRight: {
+      x: x + width / 2,
+      y: y - height / 2,
+    },
+    bottomRight: {
+      x: x + width / 2,
+      y: y + height / 2,
+    },
+    bottomLeft: {
+      x: x - width / 2,
+      y: y + height / 2,
+    },
   }
 }
