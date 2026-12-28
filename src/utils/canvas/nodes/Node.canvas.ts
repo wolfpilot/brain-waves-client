@@ -2,7 +2,7 @@
 import { type CanvasStore, useCanvasStore } from "@stores/canvas.stores"
 
 // Types
-import type { Coords } from "@ts/math.types"
+import type { Bounds, Coords } from "@ts/math.types"
 import type { Primitives, PrimitiveType, PrimitiveMode } from "@ts/primitives.types"
 import type { NodeDTO } from "@ts/websockets.types"
 
@@ -10,6 +10,7 @@ import type { NodeDTO } from "@ts/websockets.types"
 import { nodeConfig as cfg } from "./config"
 
 // Utils
+import { getBoundsCorners } from "@utils/helpers/canvas.helpers"
 import { generatePrimitive, getPrimitiveSize, setPrimitiveSize } from "./utils/primitiveHelpers"
 
 export interface Props {
@@ -99,6 +100,10 @@ class CanvasNodeImpl implements CanvasNode {
     if (this.mode === "placed" && (this.isHovered || this.isSelected)) {
       this.#drawOutline()
     }
+
+    if (this.mode === "placed" && this.isSelected) {
+      this.#drawResizeHandles()
+    }
   }
 
   public updateMode = (mode: PrimitiveMode) => {
@@ -141,38 +146,77 @@ class CanvasNodeImpl implements CanvasNode {
     }
   }
 
-  /**
-   * Draw a rectangle around the shape's bounds, whichever its type
-   */
+  #getOutlineBounds = (): Bounds | null => {
+    const pos = this.primitive.pos
+    const size = getPrimitiveSize(this.primitive)
+
+    if (!pos || !size) return null
+
+    // Undo the zoom so the spacing looks the same at every zoom level
+    const spacing = cfg.outline.spacing / this.#canvasStore.zoomScale
+
+    return {
+      ...pos,
+      width: size.width + spacing,
+      height: size.height + spacing,
+    }
+  }
+
   #drawOutline = () => {
     const { ctx, cssVars, zoomScale } = this.#canvasStore
 
-    if (!ctx || !cssVars || !this.primitive.pos) return
+    if (!ctx || !cssVars) return
 
-    const size = getPrimitiveSize(this.primitive)
-    const color = cssVars.get(cfg.outline.colorVar)
+    const bounds = this.#getOutlineBounds()
+    const strokeColor = cssVars.get(cfg.outline.strokeColor)
 
-    if (!size || !color) return
+    if (!bounds || !strokeColor) return
 
     const lineWidth =
       this.isHovered && this.isSelected ? cfg.outline.activeLineWidth : cfg.outline.lineWidth
 
-    // Undo the zoom so the outline looks the same at every zoom level
-    const spacing = cfg.outline.spacing / zoomScale
-
     ctx.save()
 
-    ctx.strokeStyle = color as string
+    ctx.strokeStyle = strokeColor as string
     ctx.lineWidth = lineWidth / zoomScale
     ctx.setLineDash([])
     ctx.beginPath()
-    ctx.rect(
-      this.primitive.pos.x - size.width / 2 - spacing / 2,
-      this.primitive.pos.y - size.height / 2 - spacing / 2,
-      size.width + spacing,
-      size.height + spacing,
-    )
+    ctx.rect(bounds.x - bounds.width / 2, bounds.y - bounds.height / 2, bounds.width, bounds.height)
     ctx.stroke()
+
+    ctx.restore()
+  }
+
+  #drawResizeHandles = () => {
+    const { ctx, cssVars, zoomScale } = this.#canvasStore
+
+    if (!ctx || !cssVars) return
+
+    const bounds = this.#getOutlineBounds()
+    const strokeColor = cssVars.get(cfg.handles.strokeColor)
+    const fillColor = cssVars.get(cfg.handles.fillColor)
+
+    if (!bounds || !strokeColor || !fillColor) return
+
+    // Undo the zoom so the handles look the same at every zoom level
+    const size = cfg.handles.size / zoomScale
+
+    ctx.save()
+
+    ctx.strokeStyle = strokeColor as string
+    ctx.fillStyle = fillColor as string
+    ctx.lineWidth = cfg.handles.lineWidth / zoomScale
+    ctx.setLineDash([])
+
+    const corners = Object.values(getBoundsCorners(bounds))
+
+    // Centre each handle on a corner of the outline
+    for (const corner of corners) {
+      ctx.beginPath()
+      ctx.rect(corner.x - size / 2, corner.y - size / 2, size, size)
+      ctx.fill()
+      ctx.stroke()
+    }
 
     ctx.restore()
   }
