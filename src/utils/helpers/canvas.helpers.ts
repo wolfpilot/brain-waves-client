@@ -4,6 +4,7 @@ import type { Primitives } from "@ts/primitives.types"
 
 // Utils
 import { assertExhaustiveGuard } from "./typeguard.helpers"
+import type { Corner } from "@utils/canvas/primitives/Primitives.canvas"
 
 export const isInsideShape = (targetPos: Coords, primitive: Primitives): boolean | undefined => {
   if (!primitive.pos) return false
@@ -72,5 +73,28 @@ export const isShapeWithinBoundaries = (
 
     default:
       assertExhaustiveGuard(type)
+  }
+}
+
+export const getBoundsCorners = (bounds: Bounds): Record<Corner, Coords> => {
+  const { x, y, width, height } = bounds
+
+  return {
+    topLeft: {
+      x: x - width / 2,
+      y: y - height / 2,
+    },
+    topRight: {
+      x: x + width / 2,
+      y: y - height / 2,
+    },
+    bottomRight: {
+      x: x + width / 2,
+      y: y + height / 2,
+    },
+    bottomLeft: {
+      x: x - width / 2,
+      y: y + height / 2,
+    },
   }
 }

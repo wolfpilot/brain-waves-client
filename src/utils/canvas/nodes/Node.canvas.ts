@@ -10,12 +10,8 @@ import type { NodeDTO } from "@ts/websockets.types"
 import { nodeConfig as cfg } from "./config"
 
 // Utils
-import {
-  generatePrimitive,
-  getPrimitiveCornerCoords,
-  getPrimitiveSize,
-  setPrimitiveSize,
-} from "./utils/primitiveHelpers"
+import { getBoundsCorners } from "@utils/helpers/canvas.helpers"
+import { generatePrimitive, getPrimitiveSize, setPrimitiveSize } from "./utils/primitiveHelpers"
 
 export interface Props {
   id: string
@@ -196,7 +192,10 @@ class CanvasNodeImpl implements CanvasNode {
 
     if (!pos || !size || !strokeColor || !fillColor) return
 
-    const cornerCoords = getPrimitiveCornerCoords(this.primitive)
+    const cornerCoords = getBoundsCorners({
+      ...pos,
+      ...size,
+    })
 
     if (!cornerCoords) return
 

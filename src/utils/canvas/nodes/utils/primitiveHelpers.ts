@@ -3,8 +3,8 @@ import type { Dimensions } from "@ts/math.types"
 import type { Primitives, PrimitiveType } from "@ts/primitives.types"
 
 // Utils
-import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 import { Rectangle, Circle } from "@utils/canvas/primitives"
+import { assertExhaustiveGuard } from "@utils/helpers/typeguard.helpers"
 
 export const generatePrimitive = (type: PrimitiveType): Primitives => {
   switch (type) {
@@ -54,31 +54,5 @@ export const setPrimitiveSize = (primitive: Primitives, dimensions: Dimensions) 
       break
     default:
       assertExhaustiveGuard(primitive)
-  }
-}
-
-export const getPrimitiveCornerCoords = (primitive: Primitives) => {
-  const pos = primitive.pos
-  const size = getPrimitiveSize(primitive)
-
-  if (!pos || !size) return
-
-  return {
-    topLeft: {
-      x: pos.x - size.width / 2,
-      y: pos.y - size.height / 2,
-    },
-    topRight: {
-      x: pos.x + size.width / 2,
-      y: pos.y - size.height / 2,
-    },
-    bottomRight: {
-      x: pos.x + size.width / 2,
-      y: pos.y + size.height / 2,
-    },
-    bottomLeft: {
-      x: pos.x - size.width / 2,
-      y: pos.y + size.height / 2,
-    },
   }
 }
