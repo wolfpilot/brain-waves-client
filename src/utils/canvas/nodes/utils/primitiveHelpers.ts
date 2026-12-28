@@ -56,3 +56,29 @@ export const setPrimitiveSize = (primitive: Primitives, dimensions: Dimensions) 
       assertExhaustiveGuard(primitive)
   }
 }
+
+export const getPrimitiveCornerCoords = (primitive: Primitives) => {
+  const pos = primitive.pos
+  const size = getPrimitiveSize(primitive)
+
+  if (!pos || !size) return
+
+  return {
+    topLeft: {
+      x: pos.x - size.width / 2,
+      y: pos.y - size.height / 2,
+    },
+    topRight: {
+      x: pos.x + size.width / 2,
+      y: pos.y - size.height / 2,
+    },
+    bottomRight: {
+      x: pos.x + size.width / 2,
+      y: pos.y + size.height / 2,
+    },
+    bottomLeft: {
+      x: pos.x - size.width / 2,
+      y: pos.y + size.height / 2,
+    },
+  }
+}

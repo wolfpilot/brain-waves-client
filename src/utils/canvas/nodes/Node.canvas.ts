@@ -10,7 +10,12 @@ import type { NodeDTO } from "@ts/websockets.types"
 import { nodeConfig as cfg } from "./config"
 
 // Utils
-import { generatePrimitive, getPrimitiveSize, setPrimitiveSize } from "./utils/primitiveHelpers"
+import {
+  generatePrimitive,
+  getPrimitiveCornerCoords,
+  getPrimitiveSize,
+  setPrimitiveSize,
+} from "./utils/primitiveHelpers"
 
 export interface Props {
   id: string
@@ -99,6 +104,10 @@ class CanvasNodeImpl implements CanvasNode {
     if (this.mode === "placed" && (this.isHovered || this.isSelected)) {
       this.#drawOutline()
     }
+
+    if (this.mode === "placed" && this.isSelected) {
+      this.#drawResizeHandles()
+    }
   }
 
   public updateMode = (mode: PrimitiveMode) => {
@@ -141,18 +150,16 @@ class CanvasNodeImpl implements CanvasNode {
     }
   }
 
-  /**
-   * Draw a rectangle around the shape's bounds, whichever its type
-   */
   #drawOutline = () => {
     const { ctx, cssVars, zoomScale } = this.#canvasStore
 
-    if (!ctx || !cssVars || !this.primitive.pos) return
+    if (!ctx || !cssVars) return
 
+    const pos = this.primitive.pos
     const size = getPrimitiveSize(this.primitive)
-    const color = cssVars.get(cfg.outline.colorVar)
+    const strokeColor = cssVars.get(cfg.outline.strokeColor)
 
-    if (!size || !color) return
+    if (!pos || !size || !strokeColor) return
 
     const lineWidth =
       this.isHovered && this.isSelected ? cfg.outline.activeLineWidth : cfg.outline.lineWidth
@@ -162,19 +169,80 @@ class CanvasNodeImpl implements CanvasNode {
 
     ctx.save()
 
-    ctx.strokeStyle = color as string
+    ctx.strokeStyle = strokeColor as string
     ctx.lineWidth = lineWidth / zoomScale
     ctx.setLineDash([])
     ctx.beginPath()
     ctx.rect(
-      this.primitive.pos.x - size.width / 2 - spacing / 2,
-      this.primitive.pos.y - size.height / 2 - spacing / 2,
+      pos.x - size.width / 2 - spacing / 2,
+      pos.y - size.height / 2 - spacing / 2,
       size.width + spacing,
       size.height + spacing,
     )
     ctx.stroke()
 
     ctx.restore()
+  }
+
+  #drawResizeHandles = () => {
+    const { ctx, cssVars } = this.#canvasStore
+
+    if (!ctx || !cssVars) return
+
+    const pos = this.primitive.pos
+    const size = getPrimitiveSize(this.primitive)
+    const strokeColor = cssVars.get(cfg.handles.strokeColor)
+    const fillColor = cssVars.get(cfg.handles.fillColor)
+
+    if (!pos || !size || !strokeColor || !fillColor) return
+
+    const cornerCoords = getPrimitiveCornerCoords(this.primitive)
+
+    if (!cornerCoords) return
+
+    ctx.strokeStyle = strokeColor as string
+    ctx.fillStyle = fillColor as string
+
+    for (const corner of Object.entries(cornerCoords)) {
+      const [placement, coords] = corner
+
+      let handlePos: Coords = {
+        x: coords.x - cfg.handles.size / 2,
+        y: coords.y - cfg.handles.size / 2,
+      }
+
+      /** Drawing in clockwise direction */
+      switch (placement) {
+        case "topLeft":
+          handlePos = {
+            x: handlePos.x - cfg.outline.activeLineWidth,
+            y: handlePos.y - cfg.outline.activeLineWidth,
+          }
+          break
+        case "topRight":
+          handlePos = {
+            x: handlePos.x + cfg.outline.activeLineWidth,
+            y: handlePos.y - cfg.outline.activeLineWidth,
+          }
+          break
+        case "bottomRight":
+          handlePos = {
+            x: handlePos.x + cfg.outline.activeLineWidth,
+            y: handlePos.y + cfg.outline.activeLineWidth,
+          }
+          break
+        case "bottomLeft":
+          handlePos = {
+            x: handlePos.x - cfg.outline.activeLineWidth,
+            y: handlePos.y + cfg.outline.activeLineWidth,
+          }
+      }
+
+      ctx.beginPath()
+      ctx.rect(handlePos.x, handlePos.y, cfg.handles.size, cfg.handles.size)
+      ctx.fill()
+      ctx.stroke()
+    }
   }
 
   #setup = () => {
