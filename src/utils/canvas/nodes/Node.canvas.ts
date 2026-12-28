@@ -197,8 +197,6 @@ class CanvasNodeImpl implements CanvasNode {
       ...size,
     })
 
-    if (!cornerCoords) return
-
     ctx.strokeStyle = strokeColor as string
     ctx.fillStyle = fillColor as string
 

@@ -1,10 +1,9 @@
 // Types
-import type { Coords, Bounds } from "@ts/math.types"
+import type { Coords, Bounds, Corner } from "@ts/math.types"
 import type { Primitives } from "@ts/primitives.types"
 
 // Utils
 import { assertExhaustiveGuard } from "./typeguard.helpers"
-import type { Corner } from "@utils/canvas/primitives/Primitives.canvas"
 
 export const isInsideShape = (targetPos: Coords, primitive: Primitives): boolean | undefined => {
   if (!primitive.pos) return false
